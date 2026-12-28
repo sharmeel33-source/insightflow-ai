@@ -1,4 +1,6 @@
-# Local LLM integration (optional)
+# Model integration (optional)
+
+This page is about the local model; the online mode is in [ONLINE_AI.md](ONLINE_AI.md).
 
 Tested with a real model: `qwen3.5:4b` (3.3 GB) on Ollama 0.40.26, Windows 10, i7-6850K,
 32 GB RAM. Full results in [LLM_EVALUATION.md](LLM_EVALUATION.md).
@@ -20,23 +22,26 @@ It never writes SQL and calculates nothing. Without Ollama the app works as befo
 | Route | Answerable correct | Refused | Wrong | Unanswerable refused |
 |---|---|---|---|---|
 | Rule parser alone | 10/22 | 12 | 0 | 10/10 |
-| Model alone | 15/22 | 3 | 4 | 10/10 |
-| **App (parser, then model)** | **17/22** | **2** | **3** | **10/10** |
+| Local model alone | 17/22 | 3 | 2 (+1) | 9/10 |
+| **App, local mode** | **19/22** | **2** | **1 (+1)** | **9/10** |
+| App, online mode | 19/22 | 2 | 1 | 10/10 |
 
-- Median 30 s per question for the model, slowest 42 s. Explanations took 38 to 58 s.
-- The three wrong answers in the app: "How many units were sold altogether?" and "units
-  shipped to the Netherlands" returned a **row count**; "Median quantity per line" grouped
-  by invoice. All are computed correctly for the wrong question.
-- Several unanswerable questions were refused by fixed rules before the model was asked, so
-  10/10 is not a measure of the model's judgement alone.
-- The 16 explanation sentences all passed the Critic, but they are close to copies of the
-  findings. No wrong sentence was produced, so this run does not show the Critic catching a
-  real model's mistake; `tests/test_critic.py` does that with written examples.
+"(+1)" is an unanswerable question that was answered anyway ("Which warehouse ships the
+fastest?").
 
-The first attempt at this test was stopped after six questions: the model was writing "sum"
-where a column name belonged. The reply format was then restricted to real column names and
-the prompt adjusted using practice questions outside the 32. The questions and expected
-values were not changed. This is a small, one-author test on one dataset.
+**This is not an independent measure of the fix.** Before the units-against-rows fix the app
+scored 17/22 with 3 wrong; the fix was designed after seeing those failures. Twelve further
+questions were written afterwards: app 9/11 with 2 wrong locally, 11/11 online. One of them
+exposed the same confusion in the parser, which was then fixed, so they are not fully unseen
+either.
+
+- Local: median 31 s per question, slowest 41 s. Online: median 2 s.
+- The 16 local explanation sentences all passed the Critic. Online, 17 passed and 1 was
+  rejected for using a salary figure without saying it was a salary.
+
+The first local attempt, earlier, was stopped after six questions: the model was writing "sum"
+where a column name belonged. The reply format was then restricted to real column names. This
+is a small, one-author test on one dataset.
 
 ## Processor, not graphics card
 On the test machine (Radeon RX 580, Vulkan) the model loaded fully onto the card, but the

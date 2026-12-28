@@ -69,7 +69,7 @@ def test_workflow_then_report():
     assert any("not run" in m.value for m in app.markdown)
     next(b for b in app.button if b.label == "Run workflow").click().run()
     assert app.session_state["run"].ok
-    assert any("Ollama" in i.value for i in app.info)
+    assert any("AI is off" in i.value for i in app.info)
     go(app, "reports")
     assert any("Executive summary" in s.value for s in app.subheader)
 

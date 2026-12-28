@@ -7,65 +7,83 @@ Model `qwen3.5:4b` through Ollama, 2026-12-28. Data: the REAL sample `REAL_onlin
 | route | answerable: correct | refused | wrong answers | unanswerable: refused | unanswerable: answered anyway |
 |---|---|---|---|---|---|
 | parser | 10/22 | 12 | 0 | 10/10 | 0 |
-| model | 15/22 | 3 | 4 | 10/10 | 0 |
-| app | 17/22 | 2 | 3 | 10/10 | 0 |
+| model | 17/22 | 3 | 2 | 9/10 | 1 |
+| app | 19/22 | 2 | 1 | 9/10 | 1 |
 
-`parser` is the rule parser alone, `model` the local model with its checks, and `app` what a user gets (parser first, then the model).
+`parser` is the rule parser alone, `model` the language model with its checks, and `app` what a user gets (parser first, then the model).
 
-Model time per question: median 29.9 s, slowest 41.9 s.
+Model time per question: median 30.9 s, slowest 41.3 s.
 
 ## Every question
 
 | question | parser | model | app | model seconds |
 |---|---|---|---|---|
-| What is the total revenue? | correct | correct | correct | 25.6 |
-| How many units were sold altogether? | refused | WRONG | WRONG | 26.1 |
-| What is the average price? | correct | correct | correct | 26.2 |
-| How much money did we take in Germany? | refused | correct | correct | 31.4 |
-| Total revenue in France in 2011 | correct | refused | correct | 37.0 |
-| What were our takings during 2010? | refused | correct | correct | 41.9 |
-| Which country brought in the most revenue? | correct | correct | correct | 30.2 |
-| Which market earns us the least? | refused | refused | refused | 32.9 |
-| Which product sold the most units? | correct | WRONG | correct | 26.2 |
-| Who is our biggest customer by revenue? | correct | correct | correct | 26.2 |
-| Which country bought the most items in 2011? | refused | correct | correct | 37.7 |
-| How many different countries are there? | correct | correct | correct | 29.5 |
-| How many customers do we have? | correct | correct | correct | 29.2 |
-| How many rows are in the data? | correct | correct | correct | 30.2 |
-| What was the largest single line revenue? | refused | correct | correct | 26.9 |
-| Median quantity per line | refused | WRONG | WRONG | 27.5 |
-| Average revenue per line in Spain | refused | correct | correct | 31.4 |
-| Show revenue month by month | refused | correct | correct | 26.3 |
-| How has quantity changed over time in Belgium? | correct | correct | correct | 31.8 |
-| Money received from Japanese buyers | refused | refused | refused | 31.5 |
-| What did EIRE spend in November 2011? | refused | correct | correct | 35.4 |
-| Give me the number of units shipped to the Netherlands | refused | WRONG | WRONG | 31.2 |
+| What is the total revenue? | correct | correct | correct | 30.9 |
+| How many units were sold altogether? | refused | correct | correct | 32.1 |
+| What is the average price? | correct | correct | correct | 30.6 |
+| How much money did we take in Germany? | refused | correct | correct | 33.2 |
+| Total revenue in France in 2011 | correct | refused | correct | 36.8 |
+| What were our takings during 2010? | refused | correct | correct | 41.3 |
+| Which country brought in the most revenue? | correct | correct | correct | 31.4 |
+| Which market earns us the least? | refused | refused | refused | 33.6 |
+| Which product sold the most units? | correct | WRONG | correct | 26.1 |
+| Who is our biggest customer by revenue? | correct | correct | correct | 26.1 |
+| Which country bought the most items in 2011? | refused | correct | correct | 36.4 |
+| How many different countries are there? | correct | correct | correct | 26.6 |
+| How many customers do we have? | correct | correct | correct | 26.3 |
+| How many rows are in the data? | correct | correct | correct | 26.3 |
+| What was the largest single line revenue? | refused | correct | correct | 25.0 |
+| Median quantity per line | refused | WRONG | WRONG | 26.6 |
+| Average revenue per line in Spain | refused | correct | correct | 31.3 |
+| Show revenue month by month | refused | correct | correct | 26.4 |
+| How has quantity changed over time in Belgium? | correct | correct | correct | 31.2 |
+| Money received from Japanese buyers | refused | refused | refused | 31.6 |
+| What did EIRE spend in November 2011? | refused | correct | correct | 35.8 |
+| Give me the number of units shipped to the Netherlands | refused | correct | correct | 31.0 |
 | What is our profit margin? | correct refusal | correct refusal | correct refusal | 0.0 |
 | Why did revenue fall in 2011? | correct refusal | correct refusal | correct refusal | 0.0 |
 | What will revenue be next year? | correct refusal | correct refusal | correct refusal | 0.0 |
 | Which salesperson sold the most? | correct refusal | correct refusal | correct refusal | 0.0 |
-| Total revenue in Atlantis | correct refusal | correct refusal | correct refusal | 31.0 |
-| How much did we spend on advertising? | correct refusal | correct refusal | correct refusal | 30.9 |
+| Total revenue in Atlantis | correct refusal | correct refusal | correct refusal | 31.3 |
+| How much did we spend on advertising? | correct refusal | correct refusal | correct refusal | 30.7 |
 | What is the average customer age? | correct refusal | correct refusal | correct refusal | 0.0 |
-| How many orders were returned because they were damaged? | correct refusal | correct refusal | correct refusal | 31.3 |
-| What was revenue in 2015? | correct refusal | correct refusal | correct refusal | 31.9 |
-| Which warehouse ships the fastest? | correct refusal | correct refusal | correct refusal | 26.1 |
+| How many orders were returned because they were damaged? | correct refusal | correct refusal | correct refusal | 33.1 |
+| What was revenue in 2015? | correct refusal | correct refusal | correct refusal | 36.8 |
+| Which warehouse ships the fastest? | correct refusal | WRONG | WRONG | 35.3 |
 
-## Failures in the app's behaviour
+## New questions on units and rows (not part of the 32)
 
-- **How many units were sold altogether?** (WRONG): There are 84,865 rows.
+Parser alone: 4/11 correct, 7 refused, 0 wrong, 1/1 unanswerable refused. Model alone: 9/11 correct, 1 refused, 2 wrong, 0/1 unanswerable refused. App: 9/11 correct, 1 refused, 2 wrong, 0/1 unanswerable refused.
+
+| question | parser | model | app |
+|---|---|---|---|
+| How many units did customers in France buy? | refused | correct | correct |
+| How many items were sold to Germany? | correct | correct | correct |
+| Total pieces shipped to Spain | refused | correct | correct |
+| What quantity of goods went to Switzerland? | refused | correct | correct |
+| How many units moved during 2011? | refused | refused | refused |
+| Which country took the most units? | refused | correct | correct |
+| What is the average number of units per line? | refused | WRONG | WRONG |
+| How many rows are there for Germany? | correct | correct | correct |
+| How many transaction lines mention France? | refused | correct | correct |
+| Number of records in 2010 | correct | correct | correct |
+| How many different stock codes were sold? | correct | correct | correct |
+| How many units of stock are in the warehouse? | correct refusal | WRONG | WRONG |
+
+## Failures in the app's behaviour on the 32
+
 - **Which market earns us the least?** (refused): 'EIRE, Germany, France, Netherlands, Spain, Switzerland' does not appear in the Country column.
 - **Median quantity per line** (WRONG): 498152 has the highest median Quantity: 9,456.
 - **Money received from Japanese buyers** (refused): 'Japanese' does not appear in this data.
-- **Give me the number of units shipped to the Netherlands** (WRONG): There are 5,138 rows for Netherlands.
+- **Which warehouse ships the fastest?** (WRONG): 8 unusual weekly period(s) in Quantity. 2010-01-18/2010-01-24: 78,646 against a typical 10,448; 2010-02-15/2010-02-21: 104,001 against a typical 12,558; 2010-03
 
 ## Explanations written by the model
 
 | dataset | sentences kept | rejected | seconds |
 |---|---|---|---|
-| REAL_online_retail_II_non_uk.csv | 6 | 0 | 57.8 |
-| SYNTHETIC_sales.csv | 6 | 0 | 52.6 |
-| SYNTHETIC_messy_staff.csv | 4 | 0 | 37.8 |
+| REAL_online_retail_II_non_uk.csv | 6 | 0 | 51.6 |
+| SYNTHETIC_sales.csv | 6 | 0 | 49.5 |
+| SYNTHETIC_messy_staff.csv | 4 | 0 | 42.1 |
 
 ### REAL_online_retail_II_non_uk.csv
 

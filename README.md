@@ -4,10 +4,10 @@ Upload a CSV or Excel file and get data-quality checks, previewable cleaning, KP
 anomalies, forecasts, plain-English questions and an executive report. Numbers come from
 deterministic Python and SQL. A local language model is optional.
 
-> **Local model:** optional, tested with `qwen3.5:4b` on Ollama. On 32 known-answer
-> questions the app got 17 of 22 answerable ones right and 3 wrong, and refused all 10
-> unanswerable ones ([details](documentation/LLM_EVALUATION.md)). Everything else runs
-> without a model.
+> **AI is optional.** On 32 known-answer questions the app got 19 of 22 answerable ones right
+> with either the local or the online model. Locally it gave 1 wrong answer and answered 1
+> impossible question; online it gave 1 wrong answer and refused all 10 impossible ones
+> ([comparison](documentation/LLM_COMPARISON.md)). Everything else runs without a model.
 
 ![Automated analytics on the real sample](assets/analytics.png)
 
@@ -32,13 +32,17 @@ python -m venv .venv
 .venv\Scripts\python -m streamlit run app.py
 ```
 
-## With and without a local model
-All ten pages work without one: ingestion, profiling, cleaning, analytics, questions (rule
-parser), anomalies, forecasting, the six-agent workflow and PDF/Excel/CSV reports.
+## AI modes
+Choose in the sidebar; the active mode is shown under the switch.
 
-With [Ollama](https://ollama.com) and `ollama pull qwen3.5:4b`, the app can also read
-questions the parser cannot, and write a short explanation of the findings. Python and SQL
-still calculate every number. Expect about 30 seconds per question on a 6-core processor.
+| Mode | What runs | Status |
+|---|---|---|
+| Local (Ollama) | `qwen3.5:4b` on your computer (`ollama pull qwen3.5:4b`) | tested with the real model |
+| Online (Cloudflare) | `@cf/qwen/qwen3.8-27b` with your own token ([setup](documentation/ONLINE_AI.md)) | run for real: 19 of 22 right, 1 wrong, about 2 s |
+| No AI | nothing | tested |
+
+In every mode Python and SQL calculate every number. A model only says how it read a
+question, or rewords findings, and each sentence is checked.
 
 ## Tests
 ```powershell
@@ -47,8 +51,8 @@ still calculate every number. Expect about 30 seconds per question on a 6-core p
 ```
 
 ## Limitations
-- The rule parser is narrow. The local model reads more, but can misread a question: in
-  testing it twice counted rows when asked for units sold.
+- The rule parser is narrow. A model reads more, but can answer a different question from the
+  one asked: check the "interpreted as" line.
 - One measure and at most one grouping per question; no period-against-period questions.
 - Type and measure detection are heuristics; check the column list.
 - The Critic checks each number's metric, group, period and unit with rules. It can reject

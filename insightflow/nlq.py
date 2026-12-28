@@ -111,6 +111,25 @@ class _Text:
                 if not used and r not in STOPWORDS and w not in STOPWORDS]
 
 
+def quantity_column(model: Model) -> str | None:
+    return next((c for c in model.measures
+                 if re.search(r"quantity|qty|units?(_| |$)", str(c), re.I)
+                 and not re.search(r"price|cost", str(c), re.I)), None)
+
+
+def asks_quantity(question: str, model: Model) -> bool:
+    """True when the question counts goods ("units sold"), not rows or different products."""
+    text = question.lower()
+    if re.search(r"\b(different|distinct|unique|kinds?|types?|revenue|money|price|cost|value|spend)\b", text):
+        return False
+    labels = " ".join(str(c).lower() for c in model.frame.columns if c not in model.measures)
+    words = r"(?<!per )\b(units?|pieces|quantit(y|ies))\b(?! price)"
+    if "unit" not in labels and re.search(words, text):
+        return True
+    return ("item" not in labels and bool(re.search(r"\b(items?|goods)\b", text))
+            and bool(re.search(r"\b(sold|sell|bought|buy|shipped|ship|ordered|purchased|went)\b", text)))
+
+
 def parse(question: str, model: Model) -> Plan:
     if not question.strip():
         raise CannotAnswer("Ask a question about the data.")
@@ -212,6 +231,16 @@ def parse(question: str, model: Model) -> Plan:
     if dimensions:
         after_by = [d for d in dimensions if any(positions[d] > p for p in by_position)]
         plan.dimension = (after_by or dimensions)[0]
+
+    if counting and quantity_column(model) and asks_quantity(question, model):
+        # "How many items were sold" counts goods, not rows or different products.
+        plan.measure, plan.agg, plan.intent = quantity_column(model), "sum", "total"
+        if plan.dimension and (by_position or text.words[0] == "which"):
+            plan.intent = "group"
+        else:
+            plan.dimension = None
+        plan.assumptions.append(f"Units are counted by adding up '{plan.measure}'.")
+        return plan
 
     if counting:
         plan.intent = "count"

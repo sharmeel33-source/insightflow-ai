@@ -149,7 +149,7 @@ def test_llm_output_is_filtered_by_the_critic_with_a_stub(stub_server, run):
     assert [c.text.rstrip(".") for c in approved] == ["Total Revenue came to 105,000"]
     assert len(rejected) == 3
     report = reporting.build_report(run, approved)
-    assert any("local LLM" in title for title, _ in report["sections"])
+    assert any("AI model" in title for title, _ in report["sections"])
 
 
 def test_model_runs_on_the_processor_unless_asked(monkeypatch):

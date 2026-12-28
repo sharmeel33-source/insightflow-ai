@@ -1,8 +1,9 @@
 import streamlit as st
 
-from insightflow import ingestion, llm, ui
+from insightflow import cloud, ingestion, llm, ui
 
-ui.header("Settings", "Local model status and privacy.")
+ui.header("Settings", "AI modes, model status and privacy. Choose the mode in the sidebar.")
+st.subheader("Local (Ollama)")
 status = llm.status()
 if status["running"]:
     st.success(f"Ollama is running. Models: {', '.join(status['models']) or 'none installed'}.")
@@ -15,10 +16,23 @@ st.subheader("Setting up the optional local model")
 st.markdown("1. Install Ollama from https://ollama.com/download\n"
             "2. Run `ollama pull qwen3.5:4b` (about 3.4 GB)\n"
             "3. Reload this page.")
-st.subheader("Local processing and privacy")
+st.subheader("Online (Cloudflare)")
+if cloud.credentials():
+    today = cloud.usage_today()
+    st.success(f"A token is set. Model: {cloud.MODEL}.")
+    st.caption(f"Used today (UTC) by this app: {today['calls']} of {cloud.DAILY_CALLS} requests, "
+               f"about {today['neurons']:,.0f} of {cloud.DAILY_NEURONS:,} neurons. Each visit is "
+               f"limited to {cloud.VISITOR_CALLS} requests. Sample answers are cached.")
+else:
+    st.info("No token is set. Put CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in "
+            "`.streamlit/secrets.toml` (see `secrets.toml.example`).")
+st.subheader("Privacy")
 st.markdown(f"""
 - The app holds your data in memory for this browser session and does not write it to disk.
-- The only model connection allowed is a loopback address ({llm.DEFAULT_HOST}).
+- Local mode only connects to this computer ({llm.DEFAULT_HOST}).
+- Online mode sends your question, column names and counts, and calculated findings (which
+  include names of top groups) to Cloudflare. Rows are never sent. AI is only used on an
+  uploaded file after you tick the consent box.
 - On a hosted deployment your upload travels to that host. Do not upload confidential data there.
 - Upload limits: {ingestion.MAX_BYTES // 1024 // 1024} MB, {ingestion.MAX_ROWS:,} rows,
   {ingestion.MAX_COLUMNS} columns. Macro-enabled workbooks are refused.

@@ -1,6 +1,7 @@
 """Session state, styling and chart helpers shared by the pages."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -8,7 +9,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from . import ingestion, semantic
+from . import cloud, ingestion, llm, semantic
 from .cleaning import apply_all
 from .database import Database
 
@@ -72,10 +73,11 @@ def line(table: pd.DataFrame, title: str) -> None:
     show(figure)
 
 
-def set_dataset(name: str, content: bytes, label: str, sheet: str | None = None) -> None:
+def set_dataset(name: str, content: bytes, label: str, sheet: str | None = None,
+                sample: bool = False) -> None:
     frame, info = ingestion.load(name, content, sheet)
     state = st.session_state
-    state["dataset"] = {"name": name, "label": label, "original": frame, "info": info,
+    state["dataset"] = {"name": name, "label": label, "sample": sample, "original": frame, "info": info,
                         "operations": [], "trail": [], "version": state.get("counter", 0) + 1}
     state["counter"] = state.get("counter", 0) + 1
     state.setdefault("history", []).append({"dataset": name, "kind": label, "rows": len(frame),
@@ -86,7 +88,7 @@ def set_dataset(name: str, content: bytes, label: str, sheet: str | None = None)
 
 def load_sample(title: str) -> None:
     file = SAMPLES[title]
-    set_dataset(file, (SAMPLE_DIR / file).read_bytes(), title.split(" ·")[0])
+    set_dataset(file, (SAMPLE_DIR / file).read_bytes(), title.split(" ·")[0], sample=True)
 
 
 def set_operations(operations: list) -> None:
@@ -136,3 +138,80 @@ def header(title: str, caption: str) -> None:
                     f"{len(current_frame()):,} rows{cleaned}")
         if dataset["label"] == "REAL":
             st.caption(CREDIT)
+
+
+LOCAL, ONLINE, NO_AI = "Local (Ollama)", "Online (Cloudflare)", "No AI"
+
+
+@st.cache_data(ttl=20, show_spinner=False)
+def _local_status(host: str | None) -> dict:
+    return llm.status()
+
+
+def local_model() -> str | None:
+    status = _local_status(os.environ.get("INSIGHTFLOW_OLLAMA_HOST"))
+    return llm.preferred(status["models"]) if status["running"] else None
+
+
+def _forget_ai_results() -> None:
+    """An answer read by one mode must not stay on screen under another."""
+    for key in ("ai_failure", "answer", "interpretation"):
+        st.session_state.pop(key, None)
+
+
+def ai_sidebar() -> None:
+    """The mode switch, shown on every page with the mode that is actually active."""
+    state = st.session_state
+    if "ai_choice" not in state:
+        state["ai_choice"] = LOCAL if local_model() else ONLINE if cloud.credentials() else NO_AI
+    if state.pop("ai_switch_off", False):
+        state["ai_choice"] = NO_AI
+    choice = st.sidebar.radio("AI mode", [LOCAL, ONLINE, NO_AI], key="ai_choice",
+                              on_change=_forget_ai_results)
+    kind, name = active_ai()
+    active = {"local": f"Local model {name}", "online": f"Online model {name}", "none": NO_AI}[kind]
+    st.sidebar.caption(f"**Active:** {active}")
+    if choice == LOCAL and kind == "none":
+        st.sidebar.warning("Ollama is not running or has no model, so no AI is used.")
+    if choice == ONLINE and kind == "none":
+        st.sidebar.warning("No Cloudflare token is set, so no AI is used. See Settings.")
+    if "ai_failure" in state:
+        st.sidebar.error(f"{state['ai_failure']} Switched to No AI. Calculations still work.")
+
+
+def active_ai() -> tuple[str, str | None]:
+    """("local", model), ("online", model) or ("none", None)."""
+    choice = st.session_state.get("ai_choice", NO_AI)
+    if choice == LOCAL and local_model():
+        return "local", local_model()
+    if choice == ONLINE and cloud.credentials():
+        return "online", cloud.MODEL
+    return "none", None
+
+
+def ai_consent(kind: str) -> bool:
+    """Samples need none. An uploaded file needs a yes for this file and this mode."""
+    dataset = st.session_state["dataset"]
+    if dataset.get("sample"):
+        return True
+    if kind == "online":
+        text = ("I allow AI to be used on my uploaded file. My question, the column names and "
+                "calculated summaries (totals, and names of top groups) will be sent to "
+                "Cloudflare. No rows are sent.")
+    else:
+        text = "I allow AI (the local model, on this computer) to be used on my uploaded file."
+    return st.checkbox(text, key=f"consent_{kind}_{dataset['name']}_{dataset['version']}")
+
+
+def ai_backend(kind: str, name: str):
+    """What `interpret` and `explain` call, for the active mode."""
+    if kind == "local":
+        return name
+    visitor = st.session_state.setdefault("online_visitor", {"calls": 0})
+    cache = cloud.STORE / "online_cache.json" if st.session_state["dataset"].get("sample") else None
+    return lambda prompt, schema: cloud.ask(prompt, schema, visitor=visitor, cache=cache)
+
+
+def switch_ai_off(reason: str) -> None:
+    st.session_state.update(ai_failure=reason, ai_switch_off=True)
+    st.rerun()

@@ -5,15 +5,13 @@ Run `python -m pytest` after installing `requirements-dev.txt`.
 ## Last results (2026-12-28, Windows 10, Python 3.10.0)
 | Check | Result |
 |---|---|
-| Test suite in a fresh clone and new virtual environment | 189 passed, 0 failed |
+| Test suite in a fresh clone and new virtual environment | TESTS_PLACEHOLDER |
 | `pip check` | no broken requirements |
-| Every page in Microsoft Edge (headless), REAL sample, with Ollama | no exceptions or browser errors |
-| A model-read question and a model-written explanation in Edge | succeeded (50 s and 67 s) |
-| Same browser run with Ollama unreachable | no exceptions or browser errors |
-| Agent workflow, PDF/Excel/CSV downloads, Excel upload in Edge | succeeded |
-| 32 known-answer questions with `qwen3.5:4b` | see [LLM_EVALUATION.md](LLM_EVALUATION.md) |
+| Every page in Microsoft Edge (headless) | no exceptions or browser errors |
+| Local and online questions and explanations in Edge | succeeded |
+| 32 + 12 known-answer questions, local and online | see [LLM_COMPARISON.md](LLM_COMPARISON.md) |
 
-The automated test suite itself runs no language model; `scripts/evaluate_llm.py` does.
+The automated tests use stand-ins for both models and block the real online service.
 
 ## Known-answer testing
 Synthetic totals follow from how the file is built (105,000 revenue; Gamma 50,000; West

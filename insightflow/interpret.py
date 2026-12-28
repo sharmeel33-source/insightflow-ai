@@ -1,4 +1,4 @@
-"""Let a local model read a question the rule parser could not.
+"""Let a model read a question the rule parser could not.
 
 The model only fills in a plan (which column, which calculation, which filters). It never
 writes SQL or numbers. Every field is checked against the data, and the plan is run by the
@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 from . import llm
-from .nlq import MONTHS, STOPWORDS, CannotAnswer, Plan
+from .nlq import MONTHS, STOPWORDS, CannotAnswer, Plan, asks_quantity, quantity_column
 from .semantic import Model, chartable
 
 _NOT_FROM_A_TABLE = re.compile(
@@ -45,7 +45,8 @@ def schema(model: Model) -> dict:
     return {"type": "object", "required": list(properties), "properties": properties}
 
 
-def build_prompt(question: str, model: Model) -> str:
+def build_prompt(question: str, model: Model, private: bool = False) -> str:
+    """With `private`, no value from any row is included, only names and counts."""
     data = model.frame
     columns = []
     for name in data.columns:
@@ -57,6 +58,8 @@ def build_prompt(question: str, model: Model) -> str:
         elif name == model.date:
             dates = data[name].dropna()
             columns.append(f"- {name}: date, from {dates.min():%Y-%m-%d} to {dates.max():%Y-%m-%d}")
+        elif private:
+            columns.append(f"- {name}: category, {data[name].nunique()} different values")
         else:
             examples = ", ".join(str(v)[:40] for v in data[name].dropna().value_counts().head(6).index)
             columns.append(f"- {name}: category, {data[name].nunique()} values, for example {examples}")
@@ -84,8 +87,33 @@ def _column(name, allowed) -> str | None:
         return None
     match = next((c for c in allowed if str(c).lower() == str(name).strip().lower()), None)
     if match is None:
-        raise CannotAnswer(f"The local model named a column that does not exist: {name!r}.")
+        raise CannotAnswer(f"The model named a column that does not exist: {name!r}.")
     return match
+
+
+_ROWS = re.compile(r"\b(how many|number of|count of)( \w+)? (rows|lines|records|entries)\b", re.I)
+
+
+def _units_or_rows(plan: Plan, question: str, model: Model) -> None:
+    """Settle "units" against "rows" from the words of the question, not the model's guess."""
+    grouped = re.search(r"\b(per|by|each|which)\b", question, re.I)
+    if _ROWS.search(question):
+        plan.intent, plan.measure = "count", None
+        if not grouped:
+            plan.dimension = None
+        return
+    if plan.intent == "correlation" or not asks_quantity(question, model):
+        return
+    column = quantity_column(model)
+    if column is None:
+        if plan.intent == "count":
+            raise CannotAnswer("The question counts units, but the data has no quantity column.")
+        return
+    plan.measure = column
+    if plan.intent == "count":
+        if not grouped:
+            plan.dimension = None
+        plan.intent = "group" if plan.dimension else "total"
 
 
 def _guard(question: str, model: Model) -> None:
@@ -117,12 +145,12 @@ def _unknown_names(question: str, model: Model, plan: Plan) -> list[str]:
 def to_plan(reply: dict, question: str, model: Model) -> Plan:
     """Validate the model's plan against the data and the question."""
     if not reply.get("answerable"):
-        raise CannotAnswer("The local model found no column for what is asked.")
+        raise CannotAnswer("The model found no column for what is asked.")
     data = model.frame
     columns = list(data.columns)
     intent = reply.get("intent")
     if intent not in INTENTS:
-        raise CannotAnswer("The local model did not produce a usable plan.")
+        raise CannotAnswer("The model did not produce a usable plan.")
     plan = Plan(intent=intent)
     measure = _column(reply.get("number_column"), columns)
     if measure is not None and measure not in model.measures:
@@ -164,6 +192,9 @@ def to_plan(reply: dict, question: str, model: Model) -> Plan:
     if unknown:
         raise CannotAnswer(f"'{', '.join(unknown)}' does not appear in this data.")
 
+    _units_or_rows(plan, question, model)
+    intent = plan.intent
+
     aggregation = reply.get("aggregation")
     plan.agg = aggregation if aggregation in ("sum", "avg", "median", "max", "min") else "sum"
     plan.ascending = reply.get("order") == "lowest"
@@ -202,8 +233,9 @@ def describe(plan: Plan) -> str:
     return text
 
 
-def interpret(question: str, model: Model, name: str) -> Plan:
+def interpret(question: str, model: Model, backend, private: bool = False) -> Plan:
     if not question.strip():
         raise CannotAnswer("Ask a question about the data.")
     _guard(question, model)
-    return to_plan(llm._json(name, build_prompt(question, model), schema(model)), question, model)
+    prompt = build_prompt(question, model, private)
+    return to_plan(llm.ask_json(backend, prompt, schema(model)), question, model)

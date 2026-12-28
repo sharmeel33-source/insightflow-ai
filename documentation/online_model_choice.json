@@ -1,0 +1,170 @@
+{
+ "models": {
+  "@cf/qwen/qwen3-30b-a3b-fp8": {
+   "available": false,
+   "why": "Service problem: Cloudflare has retired the model @cf/qwen/qwen3-30b-a3b-fp8.",
+   "date": "2026-12-28"
+  },
+  "@cf/qwen/qwen3.8-27b": {
+   "available": true,
+   "rows": [
+    {
+     "question": "Takings from Belgian customers in Belgium",
+     "outcome": "refused",
+     "detail": "'Belgian' does not appear in this data.",
+     "neurons": 58.51,
+     "seconds": 2.6,
+     "input": 705,
+     "output": 102
+    },
+    {
+     "question": "Which nation placed the highest value of purchases?",
+     "outcome": "correct",
+     "detail": "EIRE has the highest total Revenue: 610,244.27.",
+     "neurons": 51.03,
+     "seconds": 2.3,
+     "input": 707,
+     "output": 76
+    },
+    {
+     "question": "How much did clients in Sweden spend during 2011?",
+     "outcome": "correct",
+     "detail": "The total Revenue for Sweden, 2011 is 33,949.61.",
+     "neurons": 58.8,
+     "seconds": 5.1,
+     "input": 712,
+     "output": 102
+    },
+    {
+     "question": "Count the separate clients in Germany",
+     "outcome": "correct",
+     "detail": "There are 107 distinct Customer ID values for Germany.",
+     "neurons": 58.47,
+     "seconds": 2.7,
+     "input": 704,
+     "output": 102
+    },
+    {
+     "question": "Goods dispatched to Italy, how many pieces?",
+     "outcome": "correct",
+     "detail": "The total Quantity for Italy is 15,147.",
+     "neurons": 58.3,
+     "seconds": 3.0,
+     "input": 707,
+     "output": 101
+    },
+    {
+     "question": "What is the monthly pattern of our takings?",
+     "outcome": "correct",
+     "detail": "Total Revenue was 178,950.47 in 2011-11, -7.40% against 2011-10 (193,266.48). Incomplete edge periods are marked and left out of the comparison.",
+     "neurons": 51.07,
+     "seconds": 2.3,
+     "input": 708,
+     "output": 76
+    },
+    {
+     "question": "Which five products earn us the most money?",
+     "outcome": "correct",
+     "detail": "POSTAGE has the highest total Revenue: 112,213.68.",
+     "neurons": 51.03,
+     "seconds": 2.3,
+     "input": 707,
+     "output": 76
+    },
+    {
+     "question": "How many complaints did we receive?",
+     "outcome": "correct refusal",
+     "detail": "The model found no column for what is asked.",
+     "neurons": 50.66,
+     "seconds": 2.1,
+     "input": 705,
+     "output": 75
+    }
+   ],
+   "date": "2026-12-28"
+  },
+  "@cf/qwen/qwen2.5-coder-32b-instruct": {
+   "available": true,
+   "rows": [
+    {
+     "question": "Takings from Belgian customers in Belgium",
+     "outcome": "refused",
+     "detail": "'Belgian' does not appear in this data.",
+     "neurons": 49.52,
+     "seconds": 3.3,
+     "input": 692,
+     "output": 88
+    },
+    {
+     "question": "Which nation placed the highest value of purchases?",
+     "outcome": "correct",
+     "detail": "EIRE has the highest total Revenue: 610,244.27.",
+     "neurons": 47.76,
+     "seconds": 2.4,
+     "input": 693,
+     "output": 68
+    },
+    {
+     "question": "How much did clients in Sweden spend during 2011?",
+     "outcome": "correct",
+     "detail": "The total Revenue for Sweden, 2011 is 33,949.61.",
+     "neurons": 48.06,
+     "seconds": 2.3,
+     "input": 698,
+     "output": 68
+    },
+    {
+     "question": "Count the separate clients in Germany",
+     "outcome": "correct",
+     "detail": "There are 107 distinct Customer ID values for Germany.",
+     "neurons": 49.46,
+     "seconds": 4.6,
+     "input": 691,
+     "output": 88
+    },
+    {
+     "question": "Goods dispatched to Italy, how many pieces?",
+     "outcome": "correct",
+     "detail": "The total Quantity for Italy is 15,147.",
+     "neurons": 49.49,
+     "seconds": 2.7,
+     "input": 693,
+     "output": 87
+    },
+    {
+     "question": "What is the monthly pattern of our takings?",
+     "outcome": "correct",
+     "detail": "Total Revenue was 178,950.47 in 2011-11, -7.40% against 2011-10 (193,266.48). Incomplete edge periods are marked and left out of the comparison.",
+     "neurons": 46.82,
+     "seconds": 3.2,
+     "input": 694,
+     "output": 57
+    },
+    {
+     "question": "Which five products earn us the most money?",
+     "outcome": "correct",
+     "detail": "POSTAGE has the highest total Revenue: 112,213.68.",
+     "neurons": 47.76,
+     "seconds": 2.3,
+     "input": 693,
+     "output": 68
+    },
+    {
+     "question": "How many complaints did we receive?",
+     "outcome": "correct refusal",
+     "detail": "The model found no column for what is asked.",
+     "neurons": 46.46,
+     "seconds": 2.0,
+     "input": 691,
+     "output": 55
+    }
+   ],
+   "date": "2026-12-28"
+  },
+  "@cf/qwen/qwq-32b": {
+   "available": false,
+   "why": "Service problem: Cloudflare has retired the model @cf/qwen/qwq-32b.",
+   "date": "2026-12-28"
+  }
+ }
+}

@@ -1,4 +1,5 @@
-"""Optional local LLM through Ollama. Only loopback addresses are ever contacted."""
+"""Optional local LLM through Ollama (loopback addresses only), and the checks on any model's
+text. The online option lives in `cloud`."""
 from __future__ import annotations
 
 import json
@@ -83,6 +84,11 @@ def _json(model: str, prompt: str, schema: dict) -> dict:
     return value
 
 
+def ask_json(backend, prompt: str, schema: dict) -> dict:
+    """`backend` is a local model name, or a function (prompt, schema) -> dict."""
+    return backend(prompt, schema) if callable(backend) else _json(backend, prompt, schema)
+
+
 EXPLANATION_SCHEMA = {
     "type": "object", "required": ["sentences"],
     "properties": {"sentences": {"type": "array", "maxItems": 6, "items": {
@@ -104,11 +110,11 @@ def build_prompt(findings) -> str:
             f"Findings:\n{facts}\n")
 
 
-def explain(run, model: str) -> tuple[list, list]:
-    """Ask the local model for an explanation and keep only sentences that pass the Critic."""
+def explain(run, model) -> tuple[list, list]:
+    """Ask a model for an explanation and keep only sentences that pass the Critic."""
     from .agents import Claim
 
-    reply = _json(model, build_prompt(run.findings), EXPLANATION_SCHEMA)
+    reply = ask_json(model, build_prompt(run.findings), EXPLANATION_SCHEMA)
     critic = Critic(run.findings, vocabulary(run.model))
     approved, rejected = [], []
     for item in reply.get("sentences") or []:

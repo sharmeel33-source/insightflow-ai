@@ -1,6 +1,6 @@
 import streamlit as st
 
-from insightflow import agents, llm, ui
+from insightflow import agents, cloud, llm, ui
 
 frame = ui.require_dataset()
 ui.header("AI Agent Workflow", "Six rule-based agents run in order. Statuses below are real.")
@@ -36,18 +36,21 @@ if run:
         for claim, reason in run.rejected:
             st.markdown(f"- {claim.text} — *{reason}*")
 
-    st.subheader("Optional explanation by a local LLM")
-    status = llm.status()
-    if not (status["running"] and status["models"]):
-        st.info("No local Ollama model is available, so this step is off. Everything above is "
-                "calculated and rule-based. See Settings.")
+    st.subheader("Optional explanation by AI")
+    kind, name = ui.active_ai()
+    if kind == "none":
+        st.info("AI is off (no local model, no online token, or No AI chosen). Everything above "
+                "is calculated and rule-based. See Settings.")
     else:
-        model = st.selectbox("Model", status["models"],
-                             index=status["models"].index(llm.preferred(status["models"])))
-        if run.ok and st.button("Generate explanation"):
+        if kind == "online":
+            st.caption("Online mode sends the approved statements above (totals and group names, "
+                       "no rows) to Cloudflare.")
+        if run.ok and ui.ai_consent(kind) and st.button("Generate explanation"):
             try:
-                with st.spinner("The local model is writing (this can take a few minutes on a processor)..."):
-                    st.session_state["llm_claims"] = llm.explain(run, model)
+                with st.spinner(f"The {kind} model is writing (a local one can take a few minutes)..."):
+                    st.session_state["llm_claims"] = llm.explain(run, ui.ai_backend(kind, name))
+            except cloud.Unavailable as failure:
+                ui.switch_ai_off(f"Online AI could not be used: {failure}")
             except llm.LLMError as error:
                 st.error(str(error))
         if "llm_claims" in st.session_state:

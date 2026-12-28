@@ -4,8 +4,9 @@ import streamlit as st
 from insightflow import ingestion, ui
 
 ui.header("InsightFlow AI", "Upload a CSV or Excel file and get checked, explained analysis.")
-st.markdown("Every number comes from deterministic Python and SQL. A local language model is "
-            "optional and only rewords findings that have already been calculated.")
+st.markdown("Every number comes from deterministic Python and SQL. A language model is optional "
+            "(local or online, chosen in the sidebar): it helps read questions and reword "
+            "calculated findings.")
 
 left, right = st.columns(2)
 with left:

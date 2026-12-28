@@ -46,7 +46,7 @@ def build_report(run, llm_claims=()) -> dict:
         ("Limitations", LIMITATIONS),
     ]
     if llm_claims:
-        sections.insert(1, ("Explanation written by a local LLM (numbers checked)",
+        sections.insert(1, ("Explanation written by an AI model (numbers checked)",
                             [c.text for c in llm_claims]))
     tables = {"Data issues": run.quality["findings"], "Columns": run.quality["column_table"]}
     if run.forecast:

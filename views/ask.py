@@ -1,6 +1,6 @@
 import streamlit as st
 
-from insightflow import interpret, llm, nlq, ui
+from insightflow import cloud, interpret, llm, nlq, ui
 
 ui.require_dataset()
 ui.header("Ask Your Data", "A rule-based parser reads the question first. Python and SQL calculate "
@@ -12,12 +12,13 @@ examples = ["What is the total revenue?", "Which product generated the highest s
             "Are there unusual changes in sales?", "What are the strongest correlations?",
             "Which customers contribute most to revenue?"]
 st.caption("Examples: " + " · ".join(examples))
-status = llm.status()
-local = llm.preferred(status["models"]) if status["running"] else None
+kind, name = ui.active_ai()
+allowed = kind != "none" and ui.ai_consent(kind)
+if kind == "online":
+    st.caption("Online mode: only your question and column names and counts are sent to "
+               "Cloudflare, never rows. Numbers are still calculated here.")
 with st.form("question"):
     question = st.text_input("Your question", max_chars=300)
-    use_model = st.checkbox(f"If the parser cannot read it, let the local model ({local}) interpret it",
-                            value=True) if local else False
     submitted = st.form_submit_button("Answer", type="primary")
 
 if submitted:
@@ -26,21 +27,27 @@ if submitted:
     try:
         st.session_state["answer"] = nlq.ask(question, model, ui.database())
     except nlq.CannotAnswer as reason:
-        if not use_model:
+        if not allowed:
             st.warning(f"I cannot answer that from this data. {reason}")
+            if kind != "none":
+                st.info("Tick the box above to let AI try to read the question.")
         else:
             try:
-                with st.spinner("The local model is reading the question..."):
-                    plan = interpret.interpret(question, model, local)
+                with st.spinner(f"The {kind} model is reading the question..."):
+                    plan = interpret.interpret(question, model, ui.ai_backend(kind, name),
+                                               private=kind == "online")
                     st.session_state["answer"] = nlq.execute(plan, model, ui.database())
-                    st.session_state["interpretation"] = interpret.describe(plan)
+                    st.session_state["interpretation"] = (kind, interpret.describe(plan))
+            except cloud.Unavailable as failure:
+                ui.switch_ai_off(f"Online AI could not be used: {failure}")
             except (nlq.CannotAnswer, llm.LLMError) as second:
                 st.warning(f"I cannot answer that from this data. {second}")
 
 answer = st.session_state.get("answer")
 if answer:
     if "interpretation" in st.session_state:
-        st.info(f"A local model interpreted your question as: **{st.session_state['interpretation']}**. "
+        source, meaning = st.session_state["interpretation"]
+        st.info(f"The {source} model interpreted your question as: **{meaning}**. "
                 "Check that this is what you meant.")
     if answer.verified:
         st.success(answer.text)
