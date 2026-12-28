@@ -43,4 +43,5 @@ if __name__ == "__main__":
     with pd.ExcelWriter(OUT / "SYNTHETIC_two_sheets.xlsx") as writer:
         sales().to_excel(writer, sheet_name="Sales", index=False)
         messy().to_excel(writer, sheet_name="Staff", index=False)
+        writer.book.properties.creator = "Mohammed Sharmeel"
     print("Total revenue:", sales()["Revenue"].sum())
