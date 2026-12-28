@@ -5,7 +5,7 @@ Run `python -m pytest` after installing `requirements-dev.txt`.
 ## Last results (2026-12-28, Windows 10, Python 3.10.0)
 | Check | Result |
 |---|---|
-| Test suite in a fresh clone and new virtual environment | TESTS_PLACEHOLDER |
+| Test suite in a fresh clone and new virtual environment | 233 passed, 0 failed |
 | `pip check` | no broken requirements |
 | Every page in Microsoft Edge (headless) | no exceptions or browser errors |
 | Local and online questions and explanations in Edge | succeeded |
