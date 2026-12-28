@@ -66,7 +66,7 @@ def test_cleaning_apply_and_restore():
 
 def test_workflow_then_report():
     app = go(start(), "workflow")
-    assert any("not run" in m.value for m in app.markdown)
+    assert "run" not in app.session_state
     next(b for b in app.button if b.label == "Run workflow").click().run()
     assert app.session_state["run"].ok
     assert any("AI is off" in i.value for i in app.info)
@@ -92,3 +92,30 @@ def test_uploading_files_through_the_home_page():
     assert len(app.session_state["dataset"]["original"]) == 7
     app.file_uploader[0].set_value(("bad.xlsx", b"junk", "application/vnd.ms-excel")).run()
     assert any("corrupted" in e.value for e in app.error)
+
+
+def test_the_flow_line_reports_what_has_really_happened():
+    from insightflow import flow
+    app = start()
+    go(app, "workflow")
+    next(b for b in app.button if b.label == "Run workflow").click().run()
+    run = app.session_state["run"]
+    assert [a.status for a in run.agents] == ["completed"] * 6
+    assert len(app.get("page_link")) >= len(flow.STEPS)
+
+
+def test_a_question_asked_on_the_home_page_is_answered():
+    app = start()
+    app.text_input[0].set_value("What is the total revenue?")
+    next(b for b in app.button if b.label == "Ask").click().run()
+    assert not app.exception, [e.message for e in app.exception]
+    assert any("105,000" in s.value for s in app.success)
+
+
+def test_one_session_is_never_shown_another_sessions_results():
+    """Cached results are shared between visitors, so their keys must not collide."""
+    first = go(start("SYNTHETIC · Messy staff list (cleaning demo)"), "cleaning")
+    theirs = first.multiselect[0].options
+    second = go(start("SYNTHETIC · Sales with known totals"), "cleaning")
+    assert first.session_state["dataset"]["version"] != second.session_state["dataset"]["version"]
+    assert not any(option in theirs for widget in second.multiselect for option in widget.options)

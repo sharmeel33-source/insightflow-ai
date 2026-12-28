@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 from pathlib import Path
 
 import pandas as pd
@@ -24,53 +25,62 @@ CREDIT = ("REAL data: Chen, D. (2012). Online Retail II [Dataset]. UCI Machine L
           "Repository. https://doi.org/10.24432/C5CG6D. Licensed CC BY 4.0. Modified: "
           "non-United Kingdom rows only, with the overlapping December 2010 days kept once.")
 
-# Validated for colour-vision deficiency on the card surface; fixed order.
-BLUE, TEAL, AMBER, VIOLET, RED = "#3987e5", "#199e70", "#c98500", "#9085e9", "#e66767"
-SERIES = [BLUE, TEAL, AMBER, VIOLET, RED]
-SURFACE, GRID, INK, MUTED = "#111a2e", "#26324d", "#f5f7fb", "#a9b4c9"
-DIVERGING = [[0, RED], [0.5, "#383835"], [1, BLUE]]
+# Lemon is the only accent; other series are shades of ice and differ by dash or symbol.
+# Green and red are kept for status.
+LEMON, ICE, SKY, STEEL, RED = "#f6e94b", "#d9ecff", "#7fb0ff", "#5477c4", "#ff7d7d"
+SERIES = [LEMON, SKY, ICE, STEEL, "#b7a94a"]
+SURFACE, GRID, INK, MUTED = "#06143c", "#27499c", "#d9ecff", "#b4d0f4"
+DIVERGING = [[0, "#5b8ff0"], [0.5, "#06143c"], [1, "#b9ad2c"]]
 px.defaults.color_discrete_sequence = SERIES
-
-CSS = """<style>
-[data-testid="stMetric"] {background:#111a2e;border:1px solid #26324d;border-radius:12px;padding:14px 16px;}
-[data-testid="stMetricValue"] {font-size:1.6rem;}
-.block-container {padding-top:2.5rem;}
-</style>"""
+MONO = "IBM Plex Mono, monospace"
 
 
 def show(figure: go.Figure, height: int = 360, legend: bool = True) -> None:
     figure.update_layout(
         template="plotly_dark", height=height, paper_bgcolor=SURFACE, plot_bgcolor=SURFACE,
-        font={"color": INK}, colorway=SERIES, barcornerradius=4, title_x=0.02,
-        margin={"l": 10, "r": 10, "t": 48, "b": 80 if legend else 10}, showlegend=legend,
+        font={"color": INK, "family": MONO, "size": 11}, colorway=SERIES, title_x=0.015,
+        title_font={"family": "Chakra Petch, sans-serif", "size": 14},
+        margin={"l": 10, "r": 16, "t": 46, "b": 82 if legend else 10}, showlegend=legend,
+        barcornerradius=0, bargap=0.45,
+        hoverlabel={"bgcolor": "#040e2c", "font_color": INK, "bordercolor": LEMON, "font_family": MONO},
+        modebar={"bgcolor": "rgba(0,0,0,0)", "color": MUTED, "activecolor": LEMON},
         legend={"orientation": "h", "yref": "container", "yanchor": "bottom", "y": 0, "title_text": ""})
-    figure.update_xaxes(gridcolor=GRID, automargin=True)
-    figure.update_yaxes(gridcolor=GRID, automargin=True)
+    axis = {"gridcolor": GRID, "gridwidth": 1, "zerolinecolor": STEEL, "automargin": True,
+            "showline": True, "linecolor": STEEL, "ticks": "outside", "tickcolor": STEEL}
+    figure.update_xaxes(**axis)
+    figure.update_yaxes(**axis)
     st.plotly_chart(figure, width="stretch", theme=None)
 
 
 def bar(table: pd.DataFrame, category: str, value: str, title: str, limit: int = 15) -> None:
     top = table.head(limit)
     figure = go.Figure(go.Bar(x=top[value], y=top[category].astype(str).str.slice(0, 40),
-                              orientation="h", marker_color=BLUE,
+                              orientation="h", marker_color=LEMON,
                               hovertemplate="%{y}: %{x:,.2f}<extra></extra>"))
-    figure.update_layout(title=title, yaxis={"type": "category", "autorange": "reversed"})
-    show(figure, height=max(260, 28 * len(top) + 90), legend=False)
+    figure.update_layout(title=title.upper(), yaxis={"type": "category", "autorange": "reversed"})
+    show(figure, height=max(260, 26 * len(top) + 90), legend=False)
 
 
-def line(table: pd.DataFrame, title: str) -> None:
+def line(table: pd.DataFrame, title: str, height: int = 360) -> None:
     figure = go.Figure(go.Scatter(x=table["period"], y=table["value"], mode="lines+markers",
-                                  line={"color": BLUE, "width": 2}, marker={"size": 8}, name="value"))
+                                  line={"color": LEMON, "width": 1.5},
+                                  marker={"size": 5, "symbol": "square"}, name="value"))
     if "partial" in table and table["partial"].any():
         part = table[table["partial"]]
         figure.add_scatter(x=part["period"], y=part["value"], mode="markers", name="incomplete period",
-                           marker={"size": 11, "symbol": "circle-open", "color": AMBER, "line": {"width": 2}})
+                           marker={"size": 11, "symbol": "square-open", "color": ICE, "line": {"width": 2}})
     if "anomaly" in table and table["anomaly"].any():
         flagged = table[table["anomaly"]]
         figure.add_scatter(x=flagged["period"], y=flagged["value"], mode="markers", name="unusual",
-                           marker={"size": 13, "symbol": "diamond", "color": RED})
-    figure.update_layout(title=title, xaxis={"type": "category"})
-    show(figure)
+                           marker={"size": 12, "symbol": "diamond", "color": RED})
+    figure.update_layout(title=title.upper(), xaxis={"type": "category"})
+    show(figure, height=height)
+
+
+def new_version() -> str:
+    """Identifies one state of one dataset. It is used as a cache key, and Streamlit's cache
+    is shared by every visitor, so it must never repeat across sessions."""
+    return uuid.uuid4().hex
 
 
 def set_dataset(name: str, content: bytes, label: str, sheet: str | None = None,
@@ -78,8 +88,7 @@ def set_dataset(name: str, content: bytes, label: str, sheet: str | None = None,
     frame, info = ingestion.load(name, content, sheet)
     state = st.session_state
     state["dataset"] = {"name": name, "label": label, "sample": sample, "original": frame, "info": info,
-                        "operations": [], "trail": [], "version": state.get("counter", 0) + 1}
-    state["counter"] = state.get("counter", 0) + 1
+                        "operations": [], "trail": [], "version": new_version()}
     state.setdefault("history", []).append({"dataset": name, "kind": label, "rows": len(frame),
                                             "columns": frame.shape[1]})
     for key in ("run", "answer", "interpretation", "model", "database", "llm_claims"):
@@ -95,8 +104,7 @@ def set_operations(operations: list) -> None:
     dataset = st.session_state["dataset"]
     cleaned, trail = apply_all(dataset["original"], operations)
     dataset.update(operations=operations, trail=trail, cleaned=cleaned,
-                   version=st.session_state["counter"] + 1)
-    st.session_state["counter"] += 1
+                   version=new_version())
     for key in ("run", "answer", "interpretation", "model", "database", "llm_claims"):
         st.session_state.pop(key, None)
 
@@ -106,13 +114,22 @@ def current_frame() -> pd.DataFrame:
     return dataset["cleaned"] if dataset["operations"] else dataset["original"]
 
 
+def stop() -> None:
+    """End the page here, but still draw the flow line (which app.py does after the page)."""
+    from . import flow
+    flow.draw()
+    st.stop()
+
+
 def require_dataset() -> pd.DataFrame:
     if "dataset" not in st.session_state:
+        st.html("<div class='empty'><b>NO DATA LOADED</b>This step needs a dataset. Load one on "
+                "the Upload step, or start with the sample below.</div>")
         st.info("Load a dataset on the Home page first.")
-        if st.button("Load the SYNTHETIC sales sample"):
+        if st.button("Load the SYNTHETIC sales sample", type="primary"):
             load_sample("SYNTHETIC · Sales with known totals")
             st.rerun()
-        st.stop()
+        stop()
     return current_frame()
 
 
@@ -159,24 +176,27 @@ def _forget_ai_results() -> None:
         st.session_state.pop(key, None)
 
 
-def ai_sidebar() -> None:
-    """The mode switch, shown on every page with the mode that is actually active."""
+def ai_switch() -> None:
+    """The mode switch in the top bar of every page."""
     state = st.session_state
     if "ai_choice" not in state:
         state["ai_choice"] = LOCAL if local_model() else ONLINE if cloud.credentials() else NO_AI
     if state.pop("ai_switch_off", False):
         state["ai_choice"] = NO_AI
-    choice = st.sidebar.radio("AI mode", [LOCAL, ONLINE, NO_AI], key="ai_choice",
-                              on_change=_forget_ai_results)
-    kind, name = active_ai()
-    active = {"local": f"Local model {name}", "online": f"Online model {name}", "none": NO_AI}[kind]
-    st.sidebar.caption(f"**Active:** {active}")
+    st.radio("AI mode", [LOCAL, ONLINE, NO_AI], key="ai_choice", horizontal=True,
+             on_change=_forget_ai_results, width="content")
+
+
+def ai_messages() -> None:
+    """Why the chosen mode is not the one in use, if it is not."""
+    state = st.session_state
+    choice, kind = state.get("ai_choice"), active_ai()[0]
     if choice == LOCAL and kind == "none":
-        st.sidebar.warning("Ollama is not running or has no model, so no AI is used.")
+        st.warning("Ollama is not running or has no model, so no AI is used.")
     if choice == ONLINE and kind == "none":
-        st.sidebar.warning("No Cloudflare token is set, so no AI is used. See Settings.")
+        st.warning("No Cloudflare token is set, so no AI is used. See Settings.")
     if "ai_failure" in state:
-        st.sidebar.error(f"{state['ai_failure']} Switched to No AI. Calculations still work.")
+        st.error(f"{state['ai_failure']} Switched to No AI. Calculations still work.")
 
 
 def active_ai() -> tuple[str, str | None]:

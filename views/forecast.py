@@ -8,7 +8,7 @@ ui.header("Forecasting", "Only offered when there is a date column and enough hi
 model = ui.model()
 if not model.date or not model.measures:
     st.warning("This dataset has no time variable, so no forecast is produced.")
-    st.stop()
+    ui.stop()
 measures = list(model.measures)
 left, middle, right = st.columns(3)
 measure = left.selectbox("Measure", measures, index=measures.index(model.primary))
@@ -21,18 +21,18 @@ try:
     result = forecasting.forecast(model, measure, frequency, horizon)
 except forecasting.CannotForecast as reason:
     st.warning(str(reason))
-    st.stop()
+    ui.stop()
 
 history, future = result["history"], result["future"]
 figure = go.Figure()
 figure.add_scatter(x=history["period"], y=history["value"], name="Actual",
-                   line={"color": ui.BLUE, "width": 2})
+                   line={"color": ui.ICE, "width": 1.5})
 figure.add_scatter(x=future["period"], y=future["upper"], mode="lines", line={"width": 0},
                    showlegend=False, hoverinfo="skip")
 figure.add_scatter(x=future["period"], y=future["lower"], mode="lines", line={"width": 0},
-                   fill="tonexty", fillcolor="rgba(25,158,112,0.2)", name="Approximate range")
+                   fill="tonexty", fillcolor="rgba(246,233,75,0.18)", name="Approximate range")
 figure.add_scatter(x=future["period"], y=future["forecast"], name="Forecast", mode="lines+markers",
-                   line={"color": ui.TEAL, "width": 2, "dash": "dash"})
+                   line={"color": ui.LEMON, "width": 2, "dash": "dash"})
 figure.update_layout(title=f"{measure}: {result['best']}", xaxis={"type": "category"})
 ui.show(figure, height=420)
 if result["horizon"] < horizon:

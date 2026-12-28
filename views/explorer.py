@@ -6,8 +6,8 @@ frame = ui.require_dataset()
 ui.header("Data Explorer", "Preview, column types, filters and data quality.")
 
 
-@st.cache_data(show_spinner="Profiling...")
-def profile(version: int, _frame):
+@st.cache_data(show_spinner="Profiling...", max_entries=50)
+def profile(version: str, _frame):
     return profiling.profile(_frame)
 
 

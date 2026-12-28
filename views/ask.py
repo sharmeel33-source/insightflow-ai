@@ -17,11 +17,14 @@ allowed = kind != "none" and ui.ai_consent(kind)
 if kind == "online":
     st.caption("Online mode: only your question and column names and counts are sent to "
                "Cloudflare, never rows. Numbers are still calculated here.")
+pending = st.session_state.pop("pending_question", None)
+if pending:  # asked from the home page
+    st.session_state["question_box"] = pending
 with st.form("question"):
-    question = st.text_input("Your question", max_chars=300)
+    question = st.text_input("Your question", max_chars=300, key="question_box")
     submitted = st.form_submit_button("Answer", type="primary")
 
-if submitted:
+if submitted or pending:
     st.session_state.pop("answer", None)
     st.session_state.pop("interpretation", None)
     try:
@@ -51,11 +54,11 @@ if answer:
                 "Check that this is what you meant.")
     if answer.verified:
         st.success(answer.text)
-        st.caption("✓ Verified: the result matches an independent recalculation."
-                   if answer.sql else "Calculated directly in Python.")
+        st.html("<span class='tag ok'>Verified</span> The result matches an independent recalculation."
+                if answer.sql else "<span class='tag'>Python</span> Calculated directly in Python.")
     else:
         st.error("The two calculations disagree, so no answer is given. Please report this.")
-        st.stop()
+        ui.stop()
     table = answer.table
     if answer.chart == "bar" and len(table) > 1:
         ui.bar(table, answer.plan.dimension, "value", answer.calculation)

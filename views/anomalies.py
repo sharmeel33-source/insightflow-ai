@@ -8,7 +8,7 @@ model = ui.model()
 st.info(anomaly.CAVEAT)
 if not model.measures:
     st.warning("No numeric columns to examine.")
-    st.stop()
+    ui.stop()
 measures = list(model.measures)
 
 periods, records, multivariate = st.tabs(["Unusual periods", "Unusual records", "Isolation Forest"])

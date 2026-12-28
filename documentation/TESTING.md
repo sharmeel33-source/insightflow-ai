@@ -5,10 +5,13 @@ Run `python -m pytest` after installing `requirements-dev.txt`.
 ## Last results (2026-12-28, Windows 10, Python 3.10.0)
 | Check | Result |
 |---|---|
-| Test suite in a fresh clone and new virtual environment | 233 passed, 0 failed |
+| Test suite in a fresh clone and new virtual environment | 236 passed, 0 failed |
 | `pip check` | no broken requirements |
-| Every page in Microsoft Edge (headless) | no exceptions or browser errors |
-| Local and online questions and explanations in Edge | succeeded |
+| Every page in Microsoft Edge (headless) | 1366x850 and 390x844: no exceptions or browser errors, no sideways overflow |
+| Automated check of each page: light backgrounds, text contrast under 4.5 to 1 | none found. The check reads CSS colours only (not chart canvases or the dot field); it flags slider value labels, which were checked by eye |
+| Local question and explanation in Edge, real model | succeeded |
+| Online question in Edge after the redesign | against a stand-in, to save the daily allowance |
+| Upload, apply a cleaning step, report and CSV downloads in Edge | succeeded |
 | 32 + 12 known-answer questions, local and online | see [LLM_COMPARISON.md](LLM_COMPARISON.md) |
 
 The automated tests use stand-ins for both models and block the real online service.
@@ -19,6 +22,5 @@ Synthetic totals follow from how the file is built (105,000 revenue; Gamma 50,00
 are compared with separate pandas calculations.
 
 ## Not tested
-Other language models or graphics cards, Streamlit Community Cloud, macOS, Linux, mobile
-layouts, concurrent users, files near the size limits, and how exports look in desktop
+Other language models or graphics cards, Streamlit Community Cloud, macOS, Linux, real phones, concurrent users, files near the size limits, and how exports look in desktop
 readers.

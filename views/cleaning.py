@@ -9,8 +9,8 @@ dataset = st.session_state["dataset"]
 current = ui.current_frame()
 
 
-@st.cache_data(show_spinner="Looking for problems...")
-def proposals(version: int, _frame):
+@st.cache_data(show_spinner="Looking for problems...", max_entries=50)
+def proposals(version: str, _frame):
     return cleaning.suggest(_frame)
 
 

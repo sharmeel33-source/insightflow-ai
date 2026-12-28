@@ -1,15 +1,18 @@
 """InsightFlow AI: run with `streamlit run app.py`."""
 import streamlit as st
 
-from insightflow import ui
+from insightflow import flow, ui
 
-st.set_page_config(page_title="InsightFlow AI", page_icon="🔎", layout="wide")
-st.markdown(ui.CSS, unsafe_allow_html=True)
-pages = [("home", "Home / Workspace"), ("explorer", "Data Explorer"), ("cleaning", "Data Cleaning"),
-         ("analytics", "Automated Analytics"), ("ask", "Ask Your Data"),
-         ("anomalies", "Anomaly Detection"), ("forecast", "Forecasting"),
-         ("workflow", "AI Agent Workflow"), ("reports", "Executive Reports"), ("settings", "Settings")]
-page = st.navigation([st.Page(f"views/{slug}.py", title=title, default=slug == "home")
-                      for slug, title in pages])
-ui.ai_sidebar()
-page.run()
+st.set_page_config(page_title="InsightFlow AI", page_icon=":material/timeline:", layout="wide")
+st.html(flow.CSS)
+pages = {slug: st.Page(f"views/{slug}.py", title=title, default=slug == "home")
+         for slug, title in flow.TITLES.items()}
+current = st.navigation(list(pages.values()), position="hidden")
+slug = next(name for name, page in pages.items() if page.url_path == current.url_path)
+flow.start(pages, slug)
+try:
+    current.run()
+except Exception:
+    flow.draw()  # keep the navigation when a page fails
+    raise
+flow.draw()

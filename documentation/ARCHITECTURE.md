@@ -17,7 +17,9 @@ flowchart TD
 
 One flat package, `insightflow/`, with a module per concern. This is simpler than the
 nested `src/` layout first suggested, and each module is small. `views/` holds one file per
-page. Only `ui.py` imports Streamlit.
+page. Only `ui.py` (state, charts, AI mode) and
+`flow.py` (top bar, flow-line navigation, stylesheet) import Streamlit. Colours and fonts are
+in `.streamlit/config.toml`; the fonts are served from `static/`.
 
 Session state keeps the original table, the applied cleaning steps and the audit trail.
 Changing data discards cached analysis so results never describe an older version.

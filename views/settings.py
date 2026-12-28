@@ -2,7 +2,7 @@ import streamlit as st
 
 from insightflow import cloud, ingestion, llm, ui
 
-ui.header("Settings", "AI modes, model status and privacy. Choose the mode in the sidebar.")
+ui.header("Settings", "AI modes, model status and privacy. Choose the mode in the top bar.")
 st.subheader("Local (Ollama)")
 status = llm.status()
 if status["running"]:

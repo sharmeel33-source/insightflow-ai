@@ -2,7 +2,7 @@
 
 - Uploads are held in memory per browser session. The app writes none of them to disk;
   Streamlit, the browser or the operating system may keep temporary or paged copies.
-- Three AI modes, chosen in the sidebar. **No AI:** nothing is sent anywhere. **Local:** the
+- Three AI modes, chosen in the top bar. **No AI:** nothing is sent anywhere. **Local:** the
   model on this computer gets your question, column names, date range and common category
   values. **Online:** Cloudflare gets your question, column names and counts, date range and
   calculated findings, never rows ([ONLINE_AI.md](ONLINE_AI.md)).

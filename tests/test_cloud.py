@@ -172,19 +172,24 @@ def ask(app: AppTest, question: str) -> AppTest:
     return app
 
 
+def mode(app: AppTest):
+    return next(r for r in app.radio if r.label == "AI mode")
+
+
 def active(app: AppTest) -> str:
-    return next(c.value for c in app.sidebar.caption if c.value.startswith("**Active:**"))
+    kind, name = app.session_state["ai_choice"], cloud.MODEL
+    return f"{kind} {name}" if kind == ui.ONLINE else kind
 
 
 def test_without_any_model_the_mode_is_no_ai():
     app = go(start(), "ask")
-    assert app.sidebar.radio[0].value == ui.NO_AI and "No AI" in active(app)
+    assert mode(app).value == ui.NO_AI and "No AI" in active(app)
 
 
 def test_online_mode_is_shown_and_answers(service):
     service(response(json.dumps(PLAN)))
     app = go(start(), "ask")
-    assert app.sidebar.radio[0].value == ui.ONLINE and cloud.MODEL in active(app)
+    assert mode(app).value == ui.ONLINE and cloud.MODEL in active(app)
     ask(app, "How much money came in altogether?")
     assert any("105,000" in s.value for s in app.success)
     assert any("online model interpreted" in i.value for i in app.info)
@@ -194,15 +199,15 @@ def test_changing_mode_clears_the_previous_answer(service):
     service(response(json.dumps(PLAN)))
     app = ask(go(start(), "ask"), "How much money came in altogether?")
     assert app.success
-    app.sidebar.radio[0].set_value(ui.NO_AI).run()
+    mode(app).set_value(ui.NO_AI).run()
     assert not app.success and not any("interpreted" in i.value for i in app.info)
 
 
 def test_a_failing_service_switches_to_no_ai_with_a_message(service):
     service(http_error(429, 3036))
     app = ask(go(start(), "ask"), "How much money came in altogether?")
-    assert app.sidebar.radio[0].value == ui.NO_AI and "No AI" in active(app)
-    assert any("Switched to No AI" in e.value and "allowance" in e.value for e in app.sidebar.error)
+    assert mode(app).value == ui.NO_AI and "No AI" in active(app)
+    assert any("Switched to No AI" in e.value and "allowance" in e.value for e in app.error)
     ask(app, "What is the total revenue?")
     assert any("105,000" in s.value for s in app.success)
 
@@ -225,7 +230,7 @@ def test_an_uploaded_file_needs_consent_before_anything_is_sent(service):
 def test_choosing_no_ai_sends_nothing(service):
     stub = service(response(json.dumps(PLAN)))
     app = go(start(), "ask")
-    app.sidebar.radio[0].set_value(ui.NO_AI).run()
+    mode(app).set_value(ui.NO_AI).run()
     ask(app, "How much money came in altogether?")
     assert not stub.bodies and app.warning
 

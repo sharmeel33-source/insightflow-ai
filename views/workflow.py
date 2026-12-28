@@ -1,6 +1,8 @@
+import html
+
 import streamlit as st
 
-from insightflow import agents, cloud, llm, ui
+from insightflow import agents, cloud, flow, llm, ui
 
 frame = ui.require_dataset()
 ui.header("AI Agent Workflow", "Six rule-based agents run in order. Statuses below are real.")
@@ -12,18 +14,13 @@ if st.button("Run workflow", type="primary"):
         st.session_state.pop("llm_claims", None)
 
 run = st.session_state.get("run")
-icons = {"completed": "✅", "failed": "❌", "skipped": "⏭️", "not run": "⏸️"}
-for name, cls in agents.PIPELINE:
-    result = next((a for a in run.agents if a.agent == name), None) if run else None
-    status = result.status if result else "not run"
-    with st.container(border=True):
-        st.markdown(f"{icons[status]} **{name}** · {status}"
-                    + (f" · {result.seconds:.2f}s" if result else ""))
-        st.caption(cls.task)
-        if result and result.summary:
-            st.write(result.summary)
-        if result and result.error:
-            st.error(result.error)
+with st.container(key="agentline", horizontal=True):
+    for number, (name, status, seconds, output) in enumerate(flow.agent_results(), 1):
+        time = "--" if seconds is None else f"{seconds:.2f}s"
+        with st.container(key=f"agent_{number}_{status.replace(' ', '')}"):
+            st.html(f"<p class='who'>{number:02d} {html.escape(name)}</p><p class='time'>{time}</p>"
+                    f"<p class='what'>{html.escape(status)}</p>"
+                    f"<p class='output'>{html.escape(output)}</p>")
 
 if run:
     with st.expander("Analysis plan"):

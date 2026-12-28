@@ -1,3 +1,5 @@
+import html
+
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -15,9 +17,9 @@ if not model.measures:
     st.warning("No numeric columns were found, so only counts are available.")
 
 kpis = analytics.kpis(model)
-for start in range(0, len(kpis), 4):
-    for column, kpi in zip(st.columns(4), kpis[start:start + 4]):
-        column.metric(kpi["name"], number(kpi["value"]))
+st.html("<dl class='kpis'>" + "".join(
+    f"<div><dt>{html.escape(str(k['name']))}</dt><dd>{number(k['value'])}</dd></div>" for k in kpis)
+    + "</dl>")
 with st.expander("Why these KPIs?"):
     st.dataframe(pd.DataFrame(kpis)[["name", "why"]], hide_index=True)
 
@@ -72,7 +74,7 @@ with tabs[2]:
     matrix, pairs = analytics.correlations(model)
     if not matrix.empty:
         figure = px.imshow(matrix, zmin=-1, zmax=1, color_continuous_scale=ui.DIVERGING,
-                           text_auto=".2f", title="Pearson correlation")
+                           text_auto=".2f", title="PEARSON CORRELATION")
         ui.show(figure, height=420, legend=False)
         st.dataframe(pairs, hide_index=True)
         if any(analytics.derived_from(model, a, b) for a, b in zip(pairs["first"], pairs["second"])):

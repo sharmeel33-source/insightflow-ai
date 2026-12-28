@@ -9,6 +9,16 @@ deterministic Python and SQL. A local language model is optional.
 > impossible question; online it gave 1 wrong answer and refused all 10 impossible ones
 > ([comparison](documentation/LLM_COMPARISON.md)). Everything else runs without a model.
 
+![The Upload step: one large question box and the flow line](assets/home.png)
+
+## The interface
+The **flow line** is the navigation: Upload, Explore, Clean, Analyse, Ask, Check, Report.
+Each step shows what has actually happened in this session, and the six agents sit on the
+same line with the time each one took. After a file is loaded the Upload step becomes a
+workspace of panels. It works on a phone, and statuses differ by shape as well as colour.
+
+![Workspace after loading the real sample](assets/home_again.png)
+![The six agents after a run](assets/workflow_done.png)
 ![Automated analytics on the real sample](assets/analytics.png)
 
 ## Sample data
@@ -33,12 +43,13 @@ python -m venv .venv
 ```
 
 ## AI modes
-Choose in the sidebar; the active mode is shown under the switch.
+Choose in the top bar, which also shows the active mode and how many online AI questions
+the visitor has left.
 
 | Mode | What runs | Status |
 |---|---|---|
 | Local (Ollama) | `qwen3.5:4b` on your computer (`ollama pull qwen3.5:4b`) | tested with the real model |
-| Online (Cloudflare) | `@cf/qwen/qwen3.8-27b` with your own token ([setup](documentation/ONLINE_AI.md)) | run for real: 19 of 22 right, 1 wrong, about 2 s |
+| Online (Cloudflare) | `@cf/qwen/qwen2.5-coder-32b-instruct` with your own token ([setup](documentation/ONLINE_AI.md)) | run for real: 19 of 22 right, 1 wrong, about 2 s |
 | No AI | nothing | tested |
 
 In every mode Python and SQL calculate every number. A model only says how it read a

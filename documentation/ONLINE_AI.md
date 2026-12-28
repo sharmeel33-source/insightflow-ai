@@ -43,7 +43,7 @@ data are free.
 6. Paste the two values between the quotes, save, close. Do not send them to anyone or paste
    them into a chat. `secrets.toml` is ignored by git.
 7. Check it: `.venv\Scripts\python scripts\check_online.py`
-8. Restart the app and choose **Online (Cloudflare)** in the sidebar.
+8. Restart the app and choose **Online (Cloudflare)** in the top bar.
 
 To compare with the local model: `.venv\Scripts\python scripts\evaluate_llm.py --online`.
 It may use the whole day's free allowance; if it stops, run it again after 00:00 UTC.
@@ -68,6 +68,6 @@ up the allowance, this app switches to No AI. A restart on hosting that wipes fi
 count. On the Workers Paid plan, use above the free allowance is charged.
 
 ## If it fails
-A used-up allowance, a rejected token, a retired model or no connection switches the sidebar
+A used-up allowance, a rejected token, a retired model or no connection switches the app
 to **No AI** and says why. The calculations keep working. Cloudflare retires models, so this
 model may stop working in future.

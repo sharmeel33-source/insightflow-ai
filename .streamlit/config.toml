@@ -1,9 +1,56 @@
 [theme]
 base = "dark"
-primaryColor = "#3987e5"
-backgroundColor = "#0b1220"
-secondaryBackgroundColor = "#111a2e"
-textColor = "#f5f7fb"
+primaryColor = "#f6e94b"
+backgroundColor = "#0a2569"
+secondaryBackgroundColor = "#06143c"
+textColor = "#d9ecff"
+linkColor = "#f6e94b"
+codeBackgroundColor = "#040e2c"
+codeTextColor = "#d9ecff"
+borderColor = "#3d63bd"
+dataframeBorderColor = "#3d63bd"
+dataframeHeaderBackgroundColor = "#12317f"
+dataframeHeaderTextColor = "#d9ecff"
+showWidgetBorder = true
+baseRadius = "none"
+buttonRadius = "none"
+font = "'IBM Plex Sans', sans-serif"
+headingFont = "'Chakra Petch', sans-serif"
+codeFont = "'IBM Plex Mono', monospace"
+baseFontSize = 15
+yellowBackgroundColor = "#2b2c33"
+yellowTextColor = "#fbf4a3"
+blueBackgroundColor = "#0d1d4f"
+blueTextColor = "#cfe6ff"
+greenBackgroundColor = "#06332f"
+greenTextColor = "#8ff0b4"
+redBackgroundColor = "#3d1233"
+redTextColor = "#ffb1b1"
+
+[[theme.fontFaces]]
+family = "Chakra Petch"
+url = "app/static/chakra-petch-500.woff2"
+weight = 500
+[[theme.fontFaces]]
+family = "Chakra Petch"
+url = "app/static/chakra-petch-700.woff2"
+weight = 700
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/ibm-plex-sans-400.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/ibm-plex-sans-600.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/ibm-plex-mono-400.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/ibm-plex-mono-600.woff2"
+weight = 600
 
 [client]
 toolbarMode = "minimal"
@@ -11,6 +58,7 @@ toolbarMode = "minimal"
 [server]
 maxUploadSize = 25
 headless = true
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
