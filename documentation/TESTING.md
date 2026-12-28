@@ -5,11 +5,15 @@ Run `python -m pytest` after installing `requirements-dev.txt`.
 ## Last results (2026-12-28, Windows 10, Python 3.10.0)
 | Check | Result |
 |---|---|
-| Test suite in a fresh clone and new virtual environment | 100 passed, 0 failed |
+| Test suite in a fresh clone and new virtual environment | 189 passed, 0 failed |
 | `pip check` | no broken requirements |
-| App launched from that clone | health 200 |
-| All ten pages in Microsoft Edge (headless) with the REAL sample | no exceptions or browser errors |
-| Questions, agent workflow, PDF/Excel/CSV downloads, Excel upload in Edge | succeeded |
+| Every page in Microsoft Edge (headless), REAL sample, with Ollama | no exceptions or browser errors |
+| A model-read question and a model-written explanation in Edge | succeeded (50 s and 67 s) |
+| Same browser run with Ollama unreachable | no exceptions or browser errors |
+| Agent workflow, PDF/Excel/CSV downloads, Excel upload in Edge | succeeded |
+| 32 known-answer questions with `qwen3.5:4b` | see [LLM_EVALUATION.md](LLM_EVALUATION.md) |
+
+The automated test suite itself runs no language model; `scripts/evaluate_llm.py` does.
 
 ## Known-answer testing
 Synthetic totals follow from how the file is built (105,000 revenue; Gamma 50,000; West
@@ -17,6 +21,6 @@ Synthetic totals follow from how the file is built (105,000 revenue; Gamma 50,00
 are compared with separate pandas calculations.
 
 ## Not tested
-**Any real LLM** (stub server only), Streamlit Community Cloud, macOS, Linux, mobile
+Other language models or graphics cards, Streamlit Community Cloud, macOS, Linux, mobile
 layouts, concurrent users, files near the size limits, and how exports look in desktop
 readers.
