@@ -38,6 +38,9 @@ Community Cloud pages say nothing about it, and it has not been tried there. So 
 page is white for a moment online. Nothing else differs.
 
 ## Memory
-MEMORY_LINE
+Measured on Linux with Python 3.12, two visitors: about 400 MB at peak with the real sample, and
+about 460 MB with a 10 MB upload going through every step. Community Cloud guarantees 690 MB.
+Uploads are limited to 10 MB for this reason: a 24 MB file alone reached about 650 MB. Several
+large uploads at the same moment could still exceed the guarantee.
 
 Community Cloud puts an app to sleep after 12 hours without visitors; the next visit wakes it.

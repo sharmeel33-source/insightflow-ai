@@ -35,7 +35,7 @@ Repository. https://doi.org/10.24432/C5CG6D. Licensed
 Kingdom rows only, with the overlapping 1-9 December 2010 kept once.
 
 ## Quick start (Windows)
-Python 3.10 or newer.
+Tested with Python 3.10 and 3.12.
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt

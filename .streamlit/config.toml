@@ -56,7 +56,7 @@ weight = 600
 toolbarMode = "minimal"
 
 [server]
-maxUploadSize = 25
+maxUploadSize = 10
 headless = true
 enableStaticServing = true
 

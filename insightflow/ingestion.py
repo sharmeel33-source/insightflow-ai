@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-MAX_BYTES = 25 * 1024 * 1024
+MAX_BYTES = 10 * 1024 * 1024  # about 460 MB of memory at this size on a small host
 MAX_UNZIPPED = 250 * 1024 * 1024
 MAX_ROWS = 500_000
 MAX_COLUMNS = 200

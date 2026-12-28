@@ -35,7 +35,7 @@ def loaders() -> None:
     left, right = st.columns([7, 5])
     with left, st.container(key="panel_upload"):
         st.subheader("Upload a dataset")
-        upload = st.file_uploader("CSV or .xlsx, up to 25 MB", type=["csv", "xlsx"])
+        upload = st.file_uploader("CSV or .xlsx, up to 10 MB", type=["csv", "xlsx"])
         if upload is not None:
             content = upload.getvalue()
             try:

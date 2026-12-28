@@ -2,7 +2,7 @@
 
 ## Ingestion
 CSV (UTF-8, UTF-16, cp1252, latin-1; comma, semicolon, tab or pipe) and `.xlsx`. Limits:
-25 MB, 500,000 rows, 200 columns, 250 MB unzipped. `.xls` and `.xlsm` are refused.
+10 MB, 500,000 rows, 200 columns, 250 MB unzipped. `.xls` and `.xlsm` are refused.
 Formulas and macros are never executed; only cached cell values are read.
 
 ## Type detection
