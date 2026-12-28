@@ -1,3 +1,4 @@
+import dataclasses
 import io
 import json
 import threading
@@ -50,7 +51,7 @@ def test_a_failing_agent_is_reported_and_later_agents_are_skipped(sales):
 
 
 @pytest.mark.parametrize("text, reason", [
-    ("Total Revenue is 106,000.", "106000"),
+    ("Total Revenue is 106,000.", "106,000"),
     ("Total Revenue is 105,000 across 7 countries.", "7"),
     ("Total Revenue is 105,000 because of marketing.", "because"),
     ("Revenue will reach 105,000.", "will"),
@@ -73,7 +74,10 @@ def test_critic_recompute_catches_a_tampered_number(sales):
         def run(self, run, frame):
             summary = super().run(run, frame)
             finding = next(f for f in run.findings if f.title == "Total Revenue")
-            finding.facts["value"] = 999_999.0
+            # As if the analysis itself had calculated the wrong number.
+            finding.atoms = [dataclasses.replace(finding.atoms[0], value=999_999.0)]
+            sql, parameters, _ = finding.checks[0]
+            finding.checks = [(sql, parameters, 999_999.0)]
             finding.statement = "Total Revenue is 999,999."
             return summary
 
@@ -111,9 +115,10 @@ def test_status_when_nothing_is_listening(monkeypatch):
 def stub_server(monkeypatch, run):
     """A STUB of Ollama's HTTP API with a canned reply. No language model is involved."""
     total = next(f for f in run.findings if f.title == "Total Revenue").id
-    reply = (f"<think>999</think>Total revenue came to 105,000 [{total}]. "
-             f"Revenue was 500,000 last year [{total}]. Sales rose because of adverts [{total}]. "
-             "This sentence cites nothing.")
+    sentences = [("Total Revenue came to 105,000.", total), ("Total Revenue was 500,000.", total),
+                 ("Total Revenue rose because of adverts.", total), ("This cites nothing.", "")]
+    reply = "<think>999</think>" + json.dumps(
+        {"sentences": [{"finding": f, "text": t} for t, f in sentences]})
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, body):
@@ -141,7 +146,14 @@ def stub_server(monkeypatch, run):
 def test_llm_output_is_filtered_by_the_critic_with_a_stub(stub_server, run):
     assert llm.status() == {"running": True, "models": ["stub"], "error": ""}
     approved, rejected = llm.explain(run, "stub")
-    assert [c.text.rstrip(".") for c in approved] == ["Total revenue came to 105,000"]
+    assert [c.text.rstrip(".") for c in approved] == ["Total Revenue came to 105,000"]
     assert len(rejected) == 3
     report = reporting.build_report(run, approved)
     assert any("local LLM" in title for title, _ in report["sections"])
+
+
+def test_model_runs_on_the_processor_unless_asked(monkeypatch):
+    monkeypatch.delenv("INSIGHTFLOW_LLM_GPU", raising=False)
+    assert llm.options()["num_gpu"] == 0 and llm.options()["temperature"] == 0
+    monkeypatch.setenv("INSIGHTFLOW_LLM_GPU", "1")
+    assert "num_gpu" not in llm.options()

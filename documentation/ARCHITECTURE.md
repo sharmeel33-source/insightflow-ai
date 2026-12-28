@@ -12,6 +12,7 @@ flowchart TD
   A --> W[agents] --> K[critic] --> R[reporting: PDF, Excel, CSV]
   D --> K
   W -. optional .-> L[llm: local Ollama] -.-> K
+  S -. parser refuses .-> I[interpret: local model fills a checked plan] -.-> D2[templated SQL]
 ```
 
 One flat package, `insightflow/`, with a module per concern. This is simpler than the

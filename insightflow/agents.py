@@ -13,7 +13,7 @@ import pandas as pd
 
 from . import analytics, anomaly, forecasting, profiling, semantic
 from .cleaning import suggest
-from .critic import Critic
+from .critic import Atom, Critic, vocabulary
 from .database import TABLE, Database, quote
 from .formatting import number
 
@@ -24,8 +24,10 @@ class Finding:
     kind: str      # overview | kpi | group | trend | correlation | anomaly | forecast | quality
     title: str
     statement: str
-    facts: dict    # every number or label the statement is allowed to use
-    check: dict | None = None  # how the Critic can recompute the headline with SQL
+    facts: dict    # calculated values, used to write advice
+    atoms: list[Atom] = field(default_factory=list)  # every number a statement may quote
+    checks: list[tuple] = field(default_factory=list)  # (sql, parameters, expected)
+    labels: list[str] = field(default_factory=list)  # names with digits that are not claims
 
 
 @dataclass
@@ -110,7 +112,12 @@ class DataAgent:
             f"The data has {number(report['rows'])} rows and {number(report['columns'])} columns, "
             f"with a quality score of {number(report['score'])} out of 100 and "
             f"{number(len(report['findings']))} issues listed.", facts,
-            {"sql": f"SELECT count(*) FROM {TABLE}", "fact": "rows"}))
+            [Atom(report["rows"], kind="count", noun="row"),
+             Atom(report["columns"], kind="count", noun="column"),
+             Atom(len(report["findings"]), kind="count", noun="issue"),
+             Atom(report["score"], kind="score"),
+             Atom(100, kind="count", noun="scale")],
+            [(f"SELECT count(*) FROM {TABLE}", [], report["rows"])]))
         return f"Score {report['score']}/100, {len(run.proposals)} cleaning proposals."
 
 
@@ -121,8 +128,22 @@ class AnalystAgent:
         model, notes = run.model, []
         counter = iter(range(1, 1000))
 
-        def add(kind, title, statement, facts, check=None):
-            run.findings.append(Finding(f"F{next(counter)}", kind, title, statement, facts, check))
+        def add(kind, title, statement, facts, atoms, checks=(), labels=()):
+            run.findings.append(Finding(f"F{next(counter)}", kind, title, statement, facts,
+                                        atoms, list(checks), list(labels)))
+
+        sql_of = {"sum": "sum", "mean": "avg"}
+
+        def period_check(measure, period, frequency, value):
+            """SQL that recalculates one period's figure independently of pandas."""
+            unit = {"Daily": "day", "Weekly": "week", "Monthly": "month",
+                    "Quarterly": "quarter", "Yearly": "year"}[frequency]
+            code = analytics.FREQUENCIES[frequency]
+            start = (pd.Timestamp(period.split("/")[0]) if code.startswith("W")
+                     else pd.Period(period, freq=code).start_time)
+            sql = (f"SELECT {sql_of[model.measures[measure]]}({quote(measure)}) FROM {TABLE} "
+                   f"WHERE date_trunc('{unit}', {quote(model.date)}) = CAST(? AS TIMESTAMP)")
+            return sql, [str(start)], value
 
         for step in run.plan:
             operation, columns = step["operation"], step["columns"]
@@ -130,11 +151,11 @@ class AnalystAgent:
                 for kpi in analytics.kpis(model):
                     if kpi["agg"] not in ("sum", "mean"):
                         continue
-                    sql_agg = {"sum": "sum", "mean": "avg"}[kpi["agg"]]
                     add("kpi", kpi["name"], f"{kpi['name']} is {number(kpi['value'])}.",
                         {"value": kpi["value"], "column": kpi["column"]},
-                        {"sql": f"SELECT {sql_agg}({quote(kpi['column'])}) FROM {TABLE}",
-                         "fact": "value"})
+                        [Atom(kpi["value"], measure=kpi["column"], agg=kpi["agg"])],
+                        [(f"SELECT {sql_of[kpi['agg']]}({quote(kpi['column'])}) FROM {TABLE}", [],
+                          kpi["value"])])
             elif operation == "group":
                 dimension, measure = columns
                 table = analytics.group_by(model, dimension, measure)
@@ -149,17 +170,27 @@ class AnalystAgent:
                 if "share" in table and pd.notna(best.get("share")):
                     facts["top_share"] = round(100 * float(best["share"]), 1)
                     share = f", {number(facts['top_share'])}% of the total"
-                sql_agg = {"sum": "sum", "mean": "avg"}[model.measures[measure]]
+                agg = model.measures[measure]
+                about = {"measure": measure, "agg": agg}
+                atoms = [Atom(facts["top_value"], "top", group=facts["top"], **about),
+                         Atom(facts["bottom_value"], "bottom", group=facts["bottom"], **about),
+                         Atom(len(table), kind="count", noun="value")]
+                if "top_share" in facts:
+                    atoms.append(Atom(facts["top_share"], "share", "percent", measure=measure,
+                                      group=facts["top"]))
+                grouped = (f"FROM {TABLE} WHERE {quote(dimension)} IS NOT NULL "
+                           f"GROUP BY {quote(dimension)}")
+                checks = [(f"SELECT {sql_of[agg]}({quote(measure)}) AS v {grouped} "
+                           f"ORDER BY v {way} NULLS LAST LIMIT 1", [], facts[key])
+                          for way, key in (("DESC", "top_value"), ("ASC", "bottom_value"))]
                 add("group", f"{measure} by {dimension}",
                     f"Across {number(len(table))} values of {dimension}, {best[dimension]} has the "
                     f"highest {how} {measure} ({number(best['value'])}{share}) and {worst[dimension]} "
-                    f"the lowest ({number(worst['value'])}).", facts,
-                    {"sql": f"SELECT {sql_agg}({quote(measure)}) AS v FROM {TABLE} WHERE "
-                            f"{quote(dimension)} IS NOT NULL GROUP BY {quote(dimension)} "
-                            "ORDER BY v DESC NULLS LAST LIMIT 1", "fact": "top_value"})
+                    f"the lowest ({number(worst['value'])}).", facts, atoms, checks)
             elif operation == "trend":
                 measure = columns[1]
-                summary = analytics.trend_summary(analytics.trend(model, measure))
+                frequency = analytics.default_frequency(model.frame[model.date].dropna())
+                summary = analytics.trend_summary(analytics.trend(model, measure, frequency))
                 if not summary or summary["change_pct"] is None:
                     notes.append("trend: not two comparable periods")
                     continue
@@ -169,7 +200,17 @@ class AnalystAgent:
                     f"{measure} in {summary['latest_period']} was {number(summary['latest_value'])}, "
                     f"{direction} {number(abs(facts['change_pct']))}% on {summary['previous_period']} "
                     f"({number(summary['previous_value'])}). The highest complete period was "
-                    f"{summary['best_period']} at {number(summary['best_value'])}.", facts)
+                    f"{summary['best_period']} at {number(summary['best_value'])}.", facts,
+                    [Atom(summary["latest_value"], "latest", measure=measure,
+                          agg=model.measures[measure], period=summary["latest_period"]),
+                     Atom(summary["previous_value"], "previous", measure=measure,
+                          agg=model.measures[measure], period=summary["previous_period"]),
+                     Atom(facts["change_pct"], "change", "percent", measure=measure,
+                          period=summary["latest_period"], baseline=summary["previous_period"]),
+                     Atom(summary["best_value"], "best", measure=measure,
+                          agg=model.measures[measure], period=summary["best_period"])],
+                    [period_check(measure, summary[f"{n}_period"], frequency, summary[f"{n}_value"])
+                     for n in ("latest", "previous", "best")])
             elif operation == "correlation":
                 _, pairs = analytics.correlations(model)
                 pairs = pairs[[not analytics.derived_from(model, a, b)
@@ -182,7 +223,10 @@ class AnalystAgent:
                 strength = "strong" if abs(facts["r"]) >= 0.7 else "moderate" if abs(facts["r"]) >= 0.4 else "weak"
                 add("correlation", "Strongest correlation",
                     f"The strongest linear relationship is {strength}: {top['first']} and "
-                    f"{top['second']}, r = {number(facts['r'])}.", facts)
+                    f"{top['second']}, r = {number(facts['r'])}.", facts,
+                    [Atom(facts["r"], kind="r", measure=f"{top['first']}\x00{top['second']}")],
+                    [(f"SELECT round(corr({quote(top['first'])}, {quote(top['second'])}), 3) "
+                      f"FROM {TABLE}", [], facts["r"])])
             elif operation == "anomaly":
                 measure = columns[1]
                 try:
@@ -198,9 +242,19 @@ class AnalystAgent:
                                   f"expected_{index}": float(row.expected)})
                     listed.append(f"{row.period} ({number(row.value)} against a typical "
                                   f"{number(row.expected)})")
+                atoms = [Atom(len(found), kind="count", noun="period"),
+                         Atom(len(table), kind="count", noun="period")]
+                checks = []
+                frequency = analytics.default_frequency(model.frame[model.date].dropna())
+                for row in found.head(3).itertuples():
+                    atoms += [Atom(float(row.value), measure=measure, period=row.period),
+                              Atom(float(row.expected), "expected", measure=measure,
+                                   period=row.period)]
+                    checks.append(period_check(measure, row.period, frequency, float(row.value)))
                 add("anomaly", f"Unusual periods in {measure}",
-                    f"{number(len(found))} of {number(len(table))} complete periods are unusual"
-                    + (": " + "; ".join(listed) if listed else "") + ".", facts)
+                    f"{number(len(found))} of {number(len(table))} complete periods are unusual "
+                    f"for {measure}" + (": " + "; ".join(listed) if listed else "") + ".",
+                    facts, atoms, checks)
             elif operation == "forecast":
                 try:
                     run.forecast = result = forecasting.forecast(model, columns[1])
@@ -213,9 +267,15 @@ class AnalystAgent:
                          "mae": result["test_error"]["MAE"], "method": result["best"],
                          "measure": columns[1]}
                 add("forecast", f"Forecast of {columns[1]}",
-                    f"{result['best']} gives {number(facts['forecast'])} for {facts['period']} "
-                    f"(approximate range {number(facts['lower'])} to {number(facts['upper'])}; "
-                    f"test mean absolute error {number(facts['mae'])}).", facts)
+                    f"{result['best']} gives a {columns[1]} forecast of {number(facts['forecast'])} "
+                    f"for {facts['period']} (approximate range {number(facts['lower'])} to "
+                    f"{number(facts['upper'])}; test mean absolute error {number(facts['mae'])}).",
+                    facts,
+                    [Atom(facts["forecast"], "forecast", measure=columns[1], period=facts["period"]),
+                     Atom(facts["lower"], "lower", measure=columns[1], period=facts["period"]),
+                     Atom(facts["upper"], "upper", measure=columns[1], period=facts["period"]),
+                     Atom(facts["mae"], "error", measure=columns[1])],
+                    labels=[result["best"]])
 
         return f"{len(run.findings) - 1} findings." + (" Skipped: " + "; ".join(notes) if notes else "")
 
@@ -251,7 +311,7 @@ class CriticAgent:
     task = "Recompute headline numbers with SQL and reject unsupported statements."
 
     def run(self, run: Run, frame: pd.DataFrame) -> str:
-        critic = Critic(run.findings)
+        critic = Critic(run.findings, vocabulary(run.model))
         database = Database(run.model.frame)
         try:
             failed = critic.recompute(database)
@@ -264,8 +324,8 @@ class CriticAgent:
                 run.rejected.append((claim, reason))
             else:
                 run.approved.append(claim)
-        checked = sum(1 for f in run.findings if f.check)
-        return (f"Recomputed {checked} headline values with SQL ({len(failed)} mismatches); "
+        checked = sum(len(f.checks) for f in run.findings)
+        return (f"Recalculated {checked} values with SQL ({len(failed)} mismatches); "
                 f"approved {len(run.approved)}, rejected {len(run.rejected)} statements.")
 
 

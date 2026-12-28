@@ -1,4 +1,10 @@
-"""Forecasting with simple, explainable methods and an honest holdout."""
+"""Forecasting with simple methods, compared by rolling backtests.
+
+Every method is fitted again from several past points and scored on the periods that
+followed. The newest periods are held back. Repeating the last value is the default:
+another method replaces it only if it has a lower backtest error AND does at least as
+well on the held-back periods.
+"""
 from __future__ import annotations
 
 import warnings
@@ -11,6 +17,8 @@ from . import analytics
 from .semantic import Model
 
 MIN_PERIODS = 12
+NAIVE = "Naive (last value)"
+MIN_TRAIN = 8
 SEASON = {"Daily": 7, "Weekly": 52, "Monthly": 12, "Quarterly": 4}
 
 
@@ -42,11 +50,16 @@ def _smoothing(train, horizon, season, trend=None, seasonal=None):
     return np.asarray(fit.forecast(horizon))
 
 
+def _drift(train, horizon, season):
+    step = (train[-1] - train[0]) / (len(train) - 1)
+    return train[-1] + step * np.arange(1, horizon + 1)
+
+
 def _methods(length: int, season: int | None) -> dict:
-    methods = {"Naive (last value)": _naive, "Moving average (3)": _moving_average,
+    methods = {NAIVE: _naive, "Moving average (3)": _moving_average, "Drift": _drift,
                "Exponential smoothing": _smoothing,
                "Damped trend smoothing": lambda t, h, s: _smoothing(t, h, s, trend="add")}
-    if season and length >= 2 * season:
+    if season and length > season:
         methods["Seasonal naive"] = _seasonal_naive
     if season and length >= 3 * season:
         methods["Holt-Winters"] = lambda t, h, s: _smoothing(t, h, s, "add", "add")
@@ -62,11 +75,26 @@ def errors(actual: np.ndarray, predicted: np.ndarray) -> dict:
     return out
 
 
-def forecast(model: Model, measure: str, frequency: str | None = None, horizon: int = 3) -> dict:
-    """Choose a method on a validation window, report error on a later test window.
+def backtest(values: np.ndarray, method, horizon: int, season, first: int) -> np.ndarray | None:
+    """Errors (actual minus forecast) from every origin: one row per origin, one column per step.
 
-    With too little history for both, one holdout does both jobs and says so.
+    Returns None if the method cannot run from every origin, so that all methods are
+    compared on exactly the same periods.
     """
+    rows = []
+    for origin in range(first, len(values) - horizon + 1):
+        try:
+            predicted = method(values[:origin], horizon, season)
+        except (CannotForecast, ValueError, np.linalg.LinAlgError):
+            return None
+        if not np.isfinite(predicted).all():
+            return None
+        rows.append(values[origin:origin + horizon] - predicted)
+    return np.array(rows) if rows else None
+
+
+def forecast(model: Model, measure: str, frequency: str | None = None, horizon: int = 3) -> dict:
+    """Choose a method by rolling backtest, then test it once on the held-back periods."""
     if model.date is None:
         raise CannotForecast("There is no date column, so there is nothing to forecast over time.")
     frequency = frequency or analytics.default_frequency(model.frame[model.date].dropna())
@@ -80,38 +108,65 @@ def forecast(model: Model, measure: str, frequency: str | None = None, horizon: 
         raise CannotForecast("The series is constant.")
     horizon = max(1, min(int(horizon), len(values) // 4))
     season = SEASON.get(frequency)
-    separate = len(values) - 2 * horizon >= MIN_PERIODS - horizon
     test = values[-horizon:]
-    before_test = values[:-horizon]
-    selection_actual = before_test[-horizon:] if separate else test
-    selection_train = before_test[:-horizon] if separate else before_test
+    earlier = values[:-horizon]
+    separate = len(earlier) - horizon >= MIN_TRAIN
+    window = earlier if separate else values
+    # Start late enough that seasonal methods have a full season, if the data allows it.
+    first = max(MIN_TRAIN, len(window) - horizon - 23)
+    if season and len(window) - horizon >= season + 3:
+        first = max(first, season + 1)
 
-    scores, rows = {}, []
-    for name, method in _methods(len(before_test), season).items():
+    scores, origins, spreads, rows = {}, 0, {}, []
+    for name, method in _methods(len(earlier), season).items():
+        misses = backtest(window, method, horizon, season, first)
+        if misses is None:
+            continue
         try:
-            chosen_on = errors(selection_actual, method(selection_train, horizon, season))
-            tested = errors(test, method(before_test, horizon, season))
+            tested = errors(test, method(earlier, horizon, season))
         except (CannotForecast, ValueError, np.linalg.LinAlgError):
             continue
-        scores[name] = chosen_on["MAE"]
-        rows.append({"method": name, "selection_MAE": chosen_on["MAE"],
+        scores[name] = float(np.abs(misses).mean())
+        spreads[name] = np.sqrt((misses ** 2).mean(axis=0))
+        origins = len(misses)
+        rows.append({"method": name, "backtest_MAE": scores[name],
                      **{f"test_{k}": v for k, v in tested.items()}})
-    best = min(scores, key=scores.get)
-    method = _methods(len(values), season)[best]
-    future = method(values, horizon, season)
-    spread = next(r["test_RMSE"] for r in rows if r["method"] == best)
-    # Approximate 95% band that widens with distance. Not a formal prediction interval.
-    margin = 1.96 * spread * np.sqrt(np.arange(1, horizon + 1))
+    # The backtest winner must also beat the naive forecast on the newest periods,
+    # otherwise the advantage is not dependable and the simplest method is kept.
+    leader = min(scores, key=lambda n: (scores[n], n != NAIVE))
+    newest = {r["method"]: r["test_MAE"] for r in rows}
+    best = leader if newest[leader] <= newest[NAIVE] else NAIVE
+    future = _methods(len(values), season)[best](values, horizon, season)
+    # Approximate 95% band from backtest misses at each step ahead; never narrowing.
+    margin = 1.96 * np.maximum.accumulate(spreads[best])
     codes = analytics.FREQUENCIES[frequency]
     start = pd.Period(complete["period"].iloc[-1].split("/")[0] if codes.startswith("W")
                       else complete["period"].iloc[-1], freq=codes)
     future_periods = [str(start + i) for i in range(1, horizon + 1)]
-    lower = future - margin
+    lower, upper = future - margin, future + margin
     if (values >= 0).all():
         lower, future = np.maximum(lower, 0), np.maximum(future, 0)
-    notes = ["The band is an approximation from the test error, not a statistical guarantee.",
+
+    best_row = next(r for r in rows if r["method"] == best)
+    if leader == NAIVE:
+        why = ("Repeating the last value had the lowest backtest error, so it is used. The history "
+               "holds no pattern these methods could reliably extend: read the forecast as "
+               "'no change expected', not as a prediction.")
+    elif best == NAIVE:
+        why = (f"Repeating the last value is used. {leader} did better in the backtests "
+               f"({scores[leader]:,.2f} against {scores[NAIVE]:,.2f}) but worse on the newest "
+               f"held-back periods ({newest[leader]:,.2f} against {newest[NAIVE]:,.2f}), so its "
+               "advantage is not dependable. Read the forecast as 'no change expected'.")
+    else:
+        why = (f"{best} beat repeating the last value both in the backtests ({scores[best]:,.2f} "
+               f"against {scores[NAIVE]:,.2f}) and on the newest held-back periods "
+               f"({newest[best]:,.2f} against {newest[NAIVE]:,.2f}).")
+    notes = ["The band is an approximation from backtest errors, not a statistical guarantee.",
              "Methods extrapolate past values only; they know nothing about prices, "
              "campaigns or events."]
+    if origins < 6:
+        notes.append(f"Only {origins} backtest starting point(s) fit in this history, so the "
+                     "choice of method is weakly supported.")
     if not separate:
         notes.append("History is short, so the same periods chose the method and measured its "
                      "error; the error shown is optimistic.")
@@ -119,12 +174,12 @@ def forecast(model: Model, measure: str, frequency: str | None = None, horizon: 
         notes.append("Incomplete first or last periods were left out.")
     return {
         "measure": measure, "frequency": frequency, "horizon": horizon, "best": best,
-        "comparison": pd.DataFrame(rows).sort_values("selection_MAE", ignore_index=True),
+        "why": why, "origins": origins,
+        "comparison": pd.DataFrame(rows).sort_values("backtest_MAE", ignore_index=True),
         "history": complete[["period", "value"]].reset_index(drop=True),
         "future": pd.DataFrame({"period": future_periods, "forecast": future, "lower": lower,
-                                "upper": future + margin}),
-        "test_error": {k[5:]: v for k, v in next(r for r in rows if r["method"] == best).items()
-                       if k.startswith("test_")},
-        "beats_naive": scores[best] < scores["Naive (last value)"],
+                                "upper": upper}),
+        "test_error": {k[5:]: v for k, v in best_row.items() if k.startswith("test_")},
+        "beats_naive": best != NAIVE,
         "notes": notes,
     }

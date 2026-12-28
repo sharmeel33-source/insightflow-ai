@@ -80,7 +80,7 @@ def set_dataset(name: str, content: bytes, label: str, sheet: str | None = None)
     state["counter"] = state.get("counter", 0) + 1
     state.setdefault("history", []).append({"dataset": name, "kind": label, "rows": len(frame),
                                             "columns": frame.shape[1]})
-    for key in ("run", "answer", "model", "database", "llm_claims"):
+    for key in ("run", "answer", "interpretation", "model", "database", "llm_claims"):
         state.pop(key, None)
 
 
@@ -95,7 +95,7 @@ def set_operations(operations: list) -> None:
     dataset.update(operations=operations, trail=trail, cleaned=cleaned,
                    version=st.session_state["counter"] + 1)
     st.session_state["counter"] += 1
-    for key in ("run", "answer", "model", "database", "llm_claims"):
+    for key in ("run", "answer", "interpretation", "model", "database", "llm_claims"):
         st.session_state.pop(key, None)
 
 

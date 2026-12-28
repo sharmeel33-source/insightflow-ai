@@ -4,9 +4,10 @@ Upload a CSV or Excel file and get data-quality checks, previewable cleaning, KP
 anomalies, forecasts, plain-English questions and an executive report. Numbers come from
 deterministic Python and SQL. A local language model is optional.
 
-> **Status of the LLM mode: not tested with a real model.** Ollama was not installed on the
-> build machine. The integration is tested against a stub server only. Everything else
-> described here runs without a model.
+> **Local model:** optional, tested with `qwen3.5:4b` on Ollama. On 32 known-answer
+> questions the app got 17 of 22 answerable ones right and 3 wrong, and refused all 10
+> unanswerable ones ([details](documentation/LLM_EVALUATION.md)). Everything else runs
+> without a model.
 
 ![Automated analytics on the real sample](assets/analytics.png)
 
@@ -31,11 +32,13 @@ python -m venv .venv
 .venv\Scripts\python -m streamlit run app.py
 ```
 
-## What works without an LLM
-All ten pages: ingestion, profiling, cleaning, analytics, questions, anomalies,
-forecasting, the six-agent workflow and PDF/Excel/CSV reports.
+## With and without a local model
+All ten pages work without one: ingestion, profiling, cleaning, analytics, questions (rule
+parser), anomalies, forecasting, the six-agent workflow and PDF/Excel/CSV reports.
 
-**Needs Ollama:** only the optional written explanation on the AI Agent Workflow page.
+With [Ollama](https://ollama.com) and `ollama pull qwen3.5:4b`, the app can also read
+questions the parser cannot, and write a short explanation of the findings. Python and SQL
+still calculate every number. Expect about 30 seconds per question on a 6-core processor.
 
 ## Tests
 ```powershell
@@ -44,11 +47,13 @@ forecasting, the six-agent workflow and PDF/Excel/CSV reports.
 ```
 
 ## Limitations
-- The question parser is rule-based and narrow. It refuses words it cannot map.
+- The rule parser is narrow. The local model reads more, but can misread a question: in
+  testing it twice counted rows when asked for units sold.
 - One measure and at most one grouping per question; no period-against-period questions.
 - Type and measure detection are heuristics; check the column list.
-- The Critic confirms that numbers come from the cited finding, not that each is attached
-  to the right name.
+- The Critic checks each number's metric, group, period and unit with rules. It can reject
+  true sentences with unusual wording, and is not proof against every false one.
+- On the real sample no forecasting method dependably beats repeating the last month.
 - In the real sample, "POSTAGE" appears as the top product by revenue: the source mixes
   charges with goods, and the app does not remove them for you.
 

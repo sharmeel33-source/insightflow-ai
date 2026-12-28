@@ -102,6 +102,32 @@ def test_forecast_finds_a_season():
     assert result["test_error"]["MAE"] < 2
 
 
+def test_naive_stays_the_default_when_nothing_beats_it():
+    walk = 1000 + np.cumsum(np.random.default_rng(3).normal(0, 50, 48))
+    result = forecasting.forecast(monthly(walk), "sales", "Monthly", 3)
+    table = result["comparison"].set_index("method")
+    leader = table["backtest_MAE"].idxmin()
+    if not result["beats_naive"]:
+        assert result["best"] == forecasting.NAIVE and "Repeating the last value" in result["why"]
+        assert result["future"]["forecast"].tolist() == pytest.approx([walk[-1]] * 3)
+    else:
+        assert table.loc[leader, "test_MAE"] <= table.loc[forecasting.NAIVE, "test_MAE"]
+
+
+def test_a_backtest_winner_that_fails_on_newest_data_is_not_used(real):
+    result = forecasting.forecast(semantic.build(real), "Revenue", "Monthly", 1)
+    table = result["comparison"].set_index("method")
+    leader = table["backtest_MAE"].idxmin()
+    assert leader != forecasting.NAIVE
+    assert table.loc[leader, "test_MAE"] > table.loc[forecasting.NAIVE, "test_MAE"]
+    assert result["best"] == forecasting.NAIVE and leader in result["why"]
+
+
+def test_backtest_errors_by_hand():
+    misses = forecasting.backtest(np.array([1.0, 2, 3, 4, 5]), forecasting._naive, 2, None, 2)
+    assert misses.tolist() == [[1, 2], [1, 2]]
+
+
 def test_error_metrics_by_hand():
     out = forecasting.errors(np.array([10.0, 20.0]), np.array([12.0, 16.0]))
     assert out == {"MAE": 3.0, "RMSE": pytest.approx(10 ** 0.5), "MAPE_%": pytest.approx(20)}

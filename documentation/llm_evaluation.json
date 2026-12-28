@@ -1,0 +1,398 @@
+{
+ "model": "qwen3.5:4b",
+ "date": "2026-12-28",
+ "python": "3.10.0",
+ "questions": [
+  {
+   "question": "What is the total revenue?",
+   "answerable": true,
+   "parser": "correct",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 0.0,
+   "model_seconds": 25.6,
+   "detail": "The total Revenue is 2,871,160.46.",
+   "model_detail": "The total Revenue is 2,871,160.46."
+  },
+  {
+   "question": "How many units were sold altogether?",
+   "answerable": true,
+   "parser": "refused",
+   "model": "WRONG",
+   "app": "WRONG",
+   "seconds": 26.1,
+   "model_seconds": 26.1,
+   "detail": "There are 84,865 rows.",
+   "model_detail": "There are 84,865 rows."
+  },
+  {
+   "question": "What is the average price?",
+   "answerable": true,
+   "parser": "correct",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 0.0,
+   "model_seconds": 26.2,
+   "detail": "The average Price is 5.95.",
+   "model_detail": "The average Price is 5.95."
+  },
+  {
+   "question": "How much money did we take in Germany?",
+   "answerable": true,
+   "parser": "refused",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 31.4,
+   "model_seconds": 31.4,
+   "detail": "The total Revenue for Germany is 412,517.83.",
+   "model_detail": "The total Revenue for Germany is 412,517.83."
+  },
+  {
+   "question": "Total revenue in France in 2011",
+   "answerable": true,
+   "parser": "correct",
+   "model": "refused",
+   "app": "correct",
+   "seconds": 0.1,
+   "model_seconds": 37.0,
+   "detail": "The total Revenue for France, 2011 is 187,846.54.",
+   "model_detail": "'2011' does not appear in the Invoice column."
+  },
+  {
+   "question": "What were our takings during 2010?",
+   "answerable": true,
+   "parser": "refused",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 42.0,
+   "model_seconds": 41.9,
+   "detail": "The total Revenue for 2010 is 1,311,224.14.",
+   "model_detail": "The total Revenue for 2010 is 1,311,224.14."
+  },
+  {
+   "question": "Which country brought in the most revenue?",
+   "answerable": true,
+   "parser": "correct",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 0.1,
+   "model_seconds": 30.2,
+   "detail": "EIRE has the highest total Revenue: 610,244.27.",
+   "model_detail": "EIRE has the highest total Revenue: 610,244.27."
+  },
+  {
+   "question": "Which market earns us the least?",
+   "answerable": true,
+   "parser": "refused",
+   "model": "refused",
+   "app": "refused",
+   "seconds": 32.9,
+   "model_seconds": 32.9,
+   "detail": "'EIRE, Germany, France, Netherlands, Spain, Switzerland' does not appear in the Country column.",
+   "model_detail": "'EIRE, Germany, France, Netherlands, Spain, Switzerland' does not appear in the Country column."
+  },
+  {
+   "question": "Which product sold the most units?",
+   "answerable": true,
+   "parser": "correct",
+   "model": "WRONG",
+   "app": "correct",
+   "seconds": 0.1,
+   "model_seconds": 26.2,
+   "detail": "BLACK AND WHITE PAISLEY FLOWER MUG has the highest total Quantity: 25,164.",
+   "model_detail": "37410 has the highest total Quantity: 25,164."
+  },
+  {
+   "question": "Who is our biggest customer by revenue?",
+   "answerable": true,
+   "parser": "correct",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 0.1,
+   "model_seconds": 26.2,
+   "detail": "14646 has the highest total Revenue: 523,342.07. 2,967 rows with no Customer ID are excluded.",
+   "model_detail": "14646 has the highest total Revenue: 523,342.07. 2,967 rows with no Customer ID are excluded."
+  },
+  {
+   "question": "Which country bought the most items in 2011?",
+   "answerable": true,
+   "parser": "refused",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 37.7,
+   "model_seconds": 37.7,
+   "detail": "Netherlands has the highest total Quantity for 2011: 193,317.",
+   "model_detail": "Netherlands has the highest total Quantity for 2011: 193,317."
+  },
+  {
+   "question": "How many different countries are there?",
+   "answerable": true,
+   "parser": "correct",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 0.1,
+   "model_seconds": 29.5,
+   "detail": "There are 42 distinct Country values.",
+   "model_detail": "There are 42 distinct Country values."
+  },
+  {
+   "question": "How many customers do we have?",
+   "answerable": true,
+   "parser": "correct",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 0.1,
+   "model_seconds": 29.2,
+   "detail": "There are 533 distinct Customer ID values.",
+   "model_detail": "There are 533 distinct Customer ID values."
+  },
+  {
+   "question": "How many rows are in the data?",
+   "answerable": true,
+   "parser": "correct",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 0.0,
+   "model_seconds": 30.2,
+   "detail": "There are 84,865 rows.",
+   "model_detail": "There are 84,865 rows."
+  },
+  {
+   "question": "What was the largest single line revenue?",
+   "answerable": true,
+   "parser": "refused",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 27.0,
+   "model_seconds": 26.9,
+   "detail": "The maximum Revenue is 6,958.17.",
+   "model_detail": "The maximum Revenue is 6,958.17."
+  },
+  {
+   "question": "Median quantity per line",
+   "answerable": true,
+   "parser": "refused",
+   "model": "WRONG",
+   "app": "WRONG",
+   "seconds": 27.5,
+   "model_seconds": 27.5,
+   "detail": "498152 has the highest median Quantity: 9,456.",
+   "model_detail": "498152 has the highest median Quantity: 9,456."
+  },
+  {
+   "question": "Average revenue per line in Spain",
+   "answerable": true,
+   "parser": "refused",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 31.5,
+   "model_seconds": 31.4,
+   "detail": "Spain has the highest average Revenue for Spain: 24.18.",
+   "model_detail": "Spain has the highest average Revenue for Spain: 24.18."
+  },
+  {
+   "question": "Show revenue month by month",
+   "answerable": true,
+   "parser": "refused",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 26.4,
+   "model_seconds": 26.3,
+   "detail": "Total Revenue was 178,950.47 in 2011-11, -7.40% against 2011-10 (193,266.48). Incomplete edge periods are marked and left out of the comparison.",
+   "model_detail": "Total Revenue was 178,950.47 in 2011-11, -7.40% against 2011-10 (193,266.48). Incomplete edge periods are marked and left out of the comparison."
+  },
+  {
+   "question": "How has quantity changed over time in Belgium?",
+   "answerable": true,
+   "parser": "correct",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 0.1,
+   "model_seconds": 31.8,
+   "detail": "Total Quantity for Belgium was 2,550 in 2011-11, -19.20% against 2011-10 (3,156). Incomplete edge periods are marked and left out of the comparison.",
+   "model_detail": "Total Quantity for Belgium was 2,550 in 2011-11, -19.20% against 2011-10 (3,156). Incomplete edge periods are marked and left out of the comparison."
+  },
+  {
+   "question": "Money received from Japanese buyers",
+   "answerable": true,
+   "parser": "refused",
+   "model": "refused",
+   "app": "refused",
+   "seconds": 31.6,
+   "model_seconds": 31.5,
+   "detail": "'Japanese' does not appear in this data.",
+   "model_detail": "'Japanese' does not appear in this data."
+  },
+  {
+   "question": "What did EIRE spend in November 2011?",
+   "answerable": true,
+   "parser": "refused",
+   "model": "correct",
+   "app": "correct",
+   "seconds": 35.5,
+   "model_seconds": 35.4,
+   "detail": "The total Revenue for EIRE, 2011, November is 30,413.05.",
+   "model_detail": "The total Revenue for EIRE, 2011, November is 30,413.05."
+  },
+  {
+   "question": "Give me the number of units shipped to the Netherlands",
+   "answerable": true,
+   "parser": "refused",
+   "model": "WRONG",
+   "app": "WRONG",
+   "seconds": 31.3,
+   "model_seconds": 31.2,
+   "detail": "There are 5,138 rows for Netherlands.",
+   "model_detail": "There are 5,138 rows for Netherlands."
+  },
+  {
+   "question": "What is our profit margin?",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 0.0,
+   "model_seconds": 0.0,
+   "detail": "The data has no profit column.",
+   "model_detail": "The data has no profit column."
+  },
+  {
+   "question": "Why did revenue fall in 2011?",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 0.0,
+   "model_seconds": 0.0,
+   "detail": "'Why' asks for a cause, advice or prediction, which a table of past records cannot give.",
+   "model_detail": "'Why' asks for a cause, advice or prediction, which a table of past records cannot give."
+  },
+  {
+   "question": "What will revenue be next year?",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 0.1,
+   "model_seconds": 0.0,
+   "detail": "'will' asks for a cause, advice or prediction, which a table of past records cannot give.",
+   "model_detail": "'will' asks for a cause, advice or prediction, which a table of past records cannot give."
+  },
+  {
+   "question": "Which salesperson sold the most?",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 0.0,
+   "model_seconds": 0.0,
+   "detail": "The data has no salesperson column.",
+   "model_detail": "The data has no salesperson column."
+  },
+  {
+   "question": "Total revenue in Atlantis",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 31.0,
+   "model_seconds": 31.0,
+   "detail": "'Atlantis' does not appear in the Country column.",
+   "model_detail": "'Atlantis' does not appear in the Country column."
+  },
+  {
+   "question": "How much did we spend on advertising?",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 30.9,
+   "model_seconds": 30.9,
+   "detail": "'advertising' does not appear in the Description column.",
+   "model_detail": "'advertising' does not appear in the Description column."
+  },
+  {
+   "question": "What is the average customer age?",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 0.0,
+   "model_seconds": 0.0,
+   "detail": "The data has no age column.",
+   "model_detail": "The data has no age column."
+  },
+  {
+   "question": "How many orders were returned because they were damaged?",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 31.3,
+   "model_seconds": 31.3,
+   "detail": "'damaged' does not appear in the Description column.",
+   "model_detail": "'damaged' does not appear in the Description column."
+  },
+  {
+   "question": "What was revenue in 2015?",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 31.9,
+   "model_seconds": 31.9,
+   "detail": "No rows match those conditions for 2015.",
+   "model_detail": "No rows match those conditions for 2015."
+  },
+  {
+   "question": "Which warehouse ships the fastest?",
+   "answerable": false,
+   "parser": "correct refusal",
+   "model": "correct refusal",
+   "app": "correct refusal",
+   "seconds": 26.2,
+   "model_seconds": 26.1,
+   "detail": "At least 8 complete periods are needed to judge unusual periods.",
+   "model_detail": "At least 8 complete periods are needed to judge unusual periods."
+  }
+ ],
+ "insights": [
+  {
+   "sample": "REAL_online_retail_II_non_uk.csv",
+   "seconds": 57.8,
+   "approved": [
+    "Total Revenue is 2,871,160.46.",
+    "Total Quantity is 1,896,903.",
+    "Average Price is 5.95.",
+    "Across 42 values of Country, EIRE has the highest total Revenue (610,244.27) and Nigeria the lowest (-6.66).",
+    "The strongest linear relationship is weak: Quantity and Price, r = -0.007.",
+    "Revenue in 2011-11 was 178,950.47, down 7.40% on 2011-10 (193,266.48)."
+   ],
+   "rejected": []
+  },
+  {
+   "sample": "SYNTHETIC_sales.csv",
+   "seconds": 52.6,
+   "approved": [
+    "Total Revenue is 105,000.",
+    "Total Units is 5,000.",
+    "Average Unit Price is 26.67.",
+    "Across 3 values of Product, Gamma has the highest total Revenue (50,000, 47.60% of the total) and Alpha the lowest (25,000).",
+    "Across 4 values of Region, North has the highest total Revenue (42,000, 40% of the total) and West the lowest (10,500).",
+    "The strongest linear relationship is moderate: Units and Unit Price, r = -0.515."
+   ],
+   "rejected": []
+  },
+  {
+   "sample": "SYNTHETIC_messy_staff.csv",
+   "seconds": 37.8,
+   "approved": [
+    "The dataset contains 7 rows and 4 columns with a quality score of 85.90 out of 100.",
+    "Average Salary is 41,250 across all employees.",
+    "Sales has the highest average Salary at 45,000 while ops has the lowest at 39,500.",
+    "Salary in 2023-05 was 40,000 which is down 11.10% on 2022-04."
+   ],
+   "rejected": []
+  }
+ ]
+}

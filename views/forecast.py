@@ -39,13 +39,12 @@ if result["horizon"] < horizon:
     st.info(f"Horizon limited to {result['horizon']} periods by the length of the history.")
 error = result["test_error"]
 columns = st.columns(3)
-columns[0].metric("Test MAE", f"{error['MAE']:,.2f}")
-columns[1].metric("Test RMSE", f"{error['RMSE']:,.2f}")
-columns[2].metric("Test MAPE", "n/a" if error["MAPE_%"] is None else f"{error['MAPE_%']:.1f}%")
-if not result["beats_naive"]:
-    st.info("No method beat simply repeating the last value on the selection window.")
+columns[0].metric("Held-back MAE", f"{error['MAE']:,.2f}")
+columns[1].metric("Held-back RMSE", f"{error['RMSE']:,.2f}")
+columns[2].metric("Held-back MAPE", "n/a" if error["MAPE_%"] is None else f"{error['MAPE_%']:.1f}%")
+st.info(result["why"])
 st.dataframe(future, hide_index=True)
-st.write("**Methods compared**")
+st.write(f"**Methods compared** over {result['origins']} backtest starting points")
 st.dataframe(result["comparison"], hide_index=True)
 for note in result["notes"]:
     st.caption(note)

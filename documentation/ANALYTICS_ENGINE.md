@@ -17,11 +17,31 @@ Correlation and anomaly answers are computed once.
 is a user setting). Periods: difference from a 7-period rolling median, modified z-score
 above 3.5 and at least 10% from typical.
 
-**Forecasting.** At least 12 complete periods and a non-constant series. Naive, moving
-average, exponential smoothing, damped trend, and seasonal methods when there is enough
-history. The method is chosen on one window and tested on a later one when history allows.
-MAPE is shown only for strictly positive values. The band is 1.96 x test RMSE x sqrt(step),
-an approximation rather than a prediction interval.
+**Forecasting.** At least 12 complete periods and a non-constant series. Repeat-last-value
+("naive"), 3-period average, drift, exponential smoothing, damped trend, and seasonal
+methods when there is enough history.
 
-On the real sample (monthly revenue) no method beat the naive forecast: test MAE 33,079,
-MAPE 18.2%. That is a result, not a fault.
+1. The newest periods (the horizon) are held back.
+2. Each method is fitted from several earlier starting points and scored on what followed
+   (rolling backtest). The lowest mean absolute error leads.
+3. **Naive is the default.** The leader replaces it only if it also does at least as well on
+   the held-back periods.
+
+The band is 1.96 x the backtest root-mean-square error at each step, an approximation rather
+than a prediction interval. MAPE is shown only for strictly positive values.
+
+### Result on the real sample (monthly Revenue, 3 months ahead)
+| Method | Backtest MAE (6 starting points) | Held-back MAE (3 months) |
+|---|---|---|
+| Damped trend smoothing | 24,831 | 52,575 |
+| Exponential smoothing | 27,060 | 67,278 |
+| Seasonal naive | 31,199 | 25,903 |
+| Moving average (3) | 33,166 | 44,624 |
+| **Naive (used)** | 38,768 | 33,079 |
+| Drift | 39,716 | 25,943 |
+
+Damped trend smoothing wins the backtests but is clearly worse than repeating the last value
+on the newest months, so **naive is used**. No method is dependably better here: two years of
+data contain only one complete seasonal cycle before the test. Seasonal naive and drift did
+well on the held-back months, but choosing them for that reason would be choosing on the test
+data. At one month ahead the conclusion is the same.

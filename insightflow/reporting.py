@@ -40,7 +40,7 @@ def build_report(run, llm_claims=()) -> dict:
         ("Comparisons", lines("group") + lines("correlation")),
         ("Trends", lines("trend")),
         ("Anomalies", lines("anomaly")),
-        ("Forecast", lines("forecast") + (run.forecast["notes"] if run.forecast else [])),
+        ("Forecast", lines("forecast") + ([run.forecast["why"], *run.forecast["notes"]] if run.forecast else [])),
         ("Recommendations (rule-based)", [c.text for c in run.approved
                                           if c.category == "rule-based recommendation"]),
         ("Limitations", LIMITATIONS),
