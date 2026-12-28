@@ -12,3 +12,6 @@ README quick start, then `LLM_INTEGRATION.md`.
 
 The real sample is about 7 MB and is committed. Free hosting has limited memory; a large
 upload may fail there even though it is within the local limit. Keep the CC BY credit.
+
+`app.py` as the main file shows Streamlit's white page for a moment while loading. Running
+`serve.py` avoids that. It has been tested on this computer only, not on Streamlit Community Cloud.

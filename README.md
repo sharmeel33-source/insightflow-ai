@@ -39,7 +39,7 @@ Python 3.10 or newer.
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m streamlit run app.py
+.venv\Scripts\python -m streamlit run serve.py
 ```
 
 ## AI modes

@@ -6,12 +6,7 @@ frame = ui.require_dataset()
 ui.header("Data Explorer", "Preview, column types, filters and data quality.")
 
 
-@st.cache_data(show_spinner="Profiling...", max_entries=50)
-def profile(version: str, _frame):
-    return profiling.profile(_frame)
-
-
-report = profile(st.session_state["dataset"]["version"], frame)
+report = ui.per_dataset("profile", lambda: profiling.profile(frame), "Profiling the data...")
 model = ui.model()
 columns = st.columns(4)
 columns[0].metric("Rows", f"{report['rows']:,}")

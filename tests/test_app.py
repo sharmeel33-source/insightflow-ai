@@ -119,3 +119,59 @@ def test_one_session_is_never_shown_another_sessions_results():
     second = go(start("SYNTHETIC · Sales with known totals"), "cleaning")
     assert first.session_state["dataset"]["version"] != second.session_state["dataset"]["version"]
     assert not any(option in theirs for widget in second.multiselect for option in widget.options)
+
+
+def upload(mark: str) -> AppTest:
+    """A visitor with their own file, every name in it carrying `mark`."""
+    rows = [f"2024-{1 + i % 12:02d}-01,{mark}PROD{i % 4},{mark}ZONE{i % 3},{5 + i % 4}" for i in range(60)]
+    content = "\n".join([f"Order Date,{mark}Product,{mark}Region,{mark}Value", *rows, rows[0]])
+    app = start(None)
+    app.file_uploader[0].set_value((f"{mark}.csv", content.encode(), "text/csv")).run()
+    next(b for b in app.button if b.label == "Load file").click().run()
+    return app
+
+
+def everything_shown(app: AppTest) -> str:
+    """The text of every element on the current page, including table contents."""
+    parts = []
+
+    def walk(node):
+        for child in getattr(node, "children", {}).values():
+            walk(child)
+        if not getattr(node, "children", None):
+            value = getattr(node, "proto", None)
+            parts.append(str(value))
+            if node.__class__.__name__ == "Dataframe":
+                parts.append(node.value.to_string())
+
+    walk(app._tree)
+    return "\n".join(parts)
+
+
+def test_two_visitors_never_see_each_others_data():
+    visitors = {"ALPHA": upload("ALPHA"), "BETA": upload("BETA")}
+    for page in PAGES:  # turn and turn about, so both are active at once
+        for mark, app in visitors.items():
+            go(app, page)
+            if page == "workflow":
+                next(b for b in app.button if b.label == "Run workflow").click().run()
+            other = "BETA" if mark == "ALPHA" else "ALPHA"
+            assert other not in everything_shown(app), (mark, page)
+    for mark, app in visitors.items():
+        assert mark in everything_shown(go(app, "explorer"))
+
+
+def test_no_shared_cache_holds_a_visitors_data():
+    """Streamlit's caches are shared by all visitors. Only the local model status may use one."""
+    cached = {f"{path.name}" for path in [*ROOT.glob("insightflow/*.py"), *ROOT.glob("views/*.py")]
+              if "@st.cache" in path.read_text(encoding="utf-8")}
+    assert cached == {"ui.py"}
+    assert (ROOT / "insightflow" / "ui.py").read_text(encoding="utf-8").count("@st.cache") == 1
+
+
+def test_each_agents_output_can_be_opened_from_the_flow_line():
+    app = go(start(), "workflow")
+    next(b for b in app.button if b.label == "Run workflow").click().run()
+    shown = everything_shown(go(app, "home"))
+    for agent in app.session_state["run"].agents:
+        assert agent.summary in shown, agent.agent

@@ -17,3 +17,10 @@
   the host: do not upload confidential or personal data.**
 - The real sample contains numeric customer IDs as published by UCI. Do not try to identify
   anyone.
+
+## Between visitors
+
+Streamlit's caches are shared by everyone using the app, so nothing taken from a visitor's file
+goes into them. Profiles and cleaning suggestions are kept in that visitor's session. Reports
+are built in memory. AI replies are saved to disk for the bundled samples only; for an uploaded
+file only a count of requests and their cost is saved.

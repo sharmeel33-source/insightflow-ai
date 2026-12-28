@@ -83,12 +83,24 @@ def new_version() -> str:
     return uuid.uuid4().hex
 
 
+def per_dataset(name: str, make, message: str):
+    """A result worked out once for the current data and kept in this session only.
+
+    Nothing from a visitor's file goes into Streamlit's caches, which all visitors share.
+    """
+    derived = st.session_state["dataset"]["derived"]
+    if name not in derived:
+        with st.spinner(message):
+            derived[name] = make()
+    return derived[name]
+
+
 def set_dataset(name: str, content: bytes, label: str, sheet: str | None = None,
                 sample: bool = False) -> None:
     frame, info = ingestion.load(name, content, sheet)
     state = st.session_state
     state["dataset"] = {"name": name, "label": label, "sample": sample, "original": frame, "info": info,
-                        "operations": [], "trail": [], "version": new_version()}
+                        "operations": [], "trail": [], "derived": {}, "version": new_version()}
     state.setdefault("history", []).append({"dataset": name, "kind": label, "rows": len(frame),
                                             "columns": frame.shape[1]})
     for key in ("run", "answer", "interpretation", "model", "database", "llm_claims"):
@@ -104,7 +116,7 @@ def set_operations(operations: list) -> None:
     dataset = st.session_state["dataset"]
     cleaned, trail = apply_all(dataset["original"], operations)
     dataset.update(operations=operations, trail=trail, cleaned=cleaned,
-                   version=new_version())
+                   derived={}, version=new_version())
     for key in ("run", "answer", "interpretation", "model", "database", "llm_claims"):
         st.session_state.pop(key, None)
 

@@ -31,7 +31,16 @@ def start(pages: dict, slug: str) -> None:
             st.page_link(pages["settings"], label="Settings")
     ui.ai_messages()
     state["_line"] = st.empty()
-    state["_line"].html("<div class='placeholder'>Running…</div>")
+    state["_line"].html(working(slug))
+
+
+def working(slug: str) -> str:
+    """Stands in for the flow line while the page works, so the steps never disappear.
+    It is not clickable: the real line, with its links and statuses, replaces it."""
+    active = "analytics" if slug in ANALYSE else slug
+    steps = "".join(f"<li{' class=here' if step == active else ''}>{number} {TITLES[step]}</li>"
+                    for number, step in enumerate(STEPS, 1))
+    return f"<ol class='working' aria-label='Working'>{steps}</ol><p class='busy'>Working…</p>"
 
 
 def draw() -> None:
@@ -53,7 +62,7 @@ def draw() -> None:
                     st.page_link(pages[step], label=f"{number} {TITLES[step]}")
                     st.html(f"<p class='state'>{html.escape(text)}</p>")
                 if step == "workflow":
-                    st.html(agent_nodes(), width="content")
+                    agent_nodes()
         if slug in ANALYSE:
             with st.container(key="branch", horizontal=True):
                 for name, label in ANALYSE.items():
@@ -94,13 +103,9 @@ def status(step: str) -> tuple[str, str]:
     return ("done", "ready") if run.report else ("fail", "no report")
 
 
-@st.cache_data(show_spinner=False, max_entries=50)
-def _score(version: str, _frame) -> int:
-    return profiling.profile(_frame)["score"]
-
-
 def quality_score() -> int:
-    return _score(st.session_state["dataset"]["version"], ui.current_frame())
+    return ui.per_dataset("profile", lambda: profiling.profile(ui.current_frame()),
+                          "Profiling the data...")["score"]
 
 
 def agent_results() -> list[tuple]:
@@ -115,13 +120,19 @@ def agent_results() -> list[tuple]:
     return out
 
 
-def agent_nodes() -> str:
-    nodes = []
-    for name, state, seconds, output in agent_results():
-        time = "not run" if seconds is None else "skipped" if state == "skipped" else f"{seconds:.2f}s"
-        nodes.append(f"<li class='{state.replace(' ', '-')}' title='{html.escape(name)}: "
-                     f"{html.escape(output, quote=True)}'><b>{SHORT[name]}</b><span>{time}</span></li>")
-    return f"<ol class='agents' aria-label='The six agents'>{''.join(nodes)}</ol>"
+def agent_nodes() -> None:
+    """The six agents on the line. Each is a button that opens its output, so it works by
+    tap, click and keyboard."""
+    with st.container(key="agents", horizontal=True):
+        for number, (name, state, seconds, output) in enumerate(agent_results(), 1):
+            time = ("not run" if seconds is None else
+                    "skipped" if state == "skipped" else f"{seconds:.2f}s")
+            with st.container(key=f"node_{number}_{state.replace(' ', '')}", width="content"):
+                with st.popover(f"**{SHORT[name]}**  \n{time}"):
+                    # Plain text: the output can contain column names from an uploaded file.
+                    st.html(f"<p class='who'>{html.escape(name)}</p>"
+                            f"<p class='what'>{html.escape(state)} · {time}</p>"
+                            f"<p class='output'>{html.escape(output)}</p>")
 
 
 def ai_left() -> int:
@@ -151,6 +162,8 @@ CSS = """
   background-image:linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px);
   background-size:32px 32px;}
 header[data-testid="stHeader"] {background:transparent; height:2.2rem;}
+/* Streamlit fades out-of-date content while it works; keep it readable. */
+[data-stale="true"] {opacity:.85 !important;}
 .block-container {padding:2.4rem 1.5rem 4rem; max-width:1420px;}
 h1, h2, h3, .brand, .hero, [data-testid="stPageLink-NavLink"] p {font-family:'Chakra Petch', sans-serif;}
 h1 {font-size:1.9rem !important; text-transform:uppercase; letter-spacing:.04em; padding:.4rem 0 0 !important;}
@@ -166,13 +179,11 @@ h2, h3 {font-size:1.05rem !important; text-transform:uppercase; letter-spacing:.
 .readout b {color:#f6e94b; font-size:.95rem;}
 .st-key-tool, .st-key-tool_on {margin-left:auto;}
 .st-key-tool_on p {color:#f6e94b;}
-.placeholder {height:4.6rem; border-bottom:1px solid #3d63bd; font:.8rem 'IBM Plex Mono', monospace;
-  padding-top:1.4rem;}
 
 /* The line: a rule along the top of every step, with a square node on it. */
 .st-key-flow {gap:0 !important; flex-wrap:nowrap; align-items:stretch; overflow-x:auto; padding:.5rem 0 .3rem;}
 .st-key-flow > div {flex:1 1 0; min-width:6.4rem;}
-.st-key-flow > div:has(.agents) {flex:3.6 1 0; min-width:21rem;}
+.st-key-flow > div:has(.st-key-agents), .st-key-flow > .st-key-agents {flex:3.6 1 0; min-width:21rem;}
 [class*="st-key-step_"] {border-top:2px solid #3d63bd; position:relative; padding-top:.55rem; gap:0 !important;}
 [class*="st-key-step_"]::before {content:""; position:absolute; top:-7px; left:0; width:12px; height:12px;
   background:#0a2569; border:2px solid #9dc4f5;}
@@ -188,17 +199,34 @@ h2, h3 {font-size:1.05rem !important; text-transform:uppercase; letter-spacing:.
 [class*="st-key-step_"] a:hover p {text-decoration:underline; text-underline-offset:4px;}
 [class*="st-key-step_"][class*="_here"] a p {color:#f6e94b;}
 .state {margin:0; font:.72rem 'IBM Plex Mono', monospace; color:#b4d0f4; white-space:nowrap;}
-.agents {list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(6, 1fr);
-  border-top:2px solid #3d63bd;}
-.agents li {position:relative; padding:.55rem .1rem 0; margin:0; font:.7rem 'IBM Plex Mono', monospace;
-  display:flex; flex-direction:column;}
-.agents li::before {content:""; position:absolute; top:-5px; left:.1rem; width:8px; height:8px;
+.st-key-agents {gap:0 !important; flex-wrap:nowrap; border-top:2px solid #3d63bd;}
+.st-key-agents > div {flex:1 1 0; min-width:0;}
+[class*="st-key-node_"] {position:relative;}
+[class*="st-key-node_"]::before {content:""; position:absolute; top:-5px; left:.1rem; width:8px; height:8px;
   background:#0a2569; border:1px solid #9dc4f5;}
-.agents li.completed::before {background:#57e08d; border-color:#57e08d;}
-.agents li.failed::before {background:#ff7d7d; border-color:#ff7d7d; transform:rotate(45deg);}
-.agents li.skipped::before {border-style:dashed;}
-.agents b {font-weight:600;}
-.agents span {color:#b4d0f4;}
+[class*="st-key-node_"][class*="_completed"]::before {background:#57e08d; border-color:#57e08d;}
+[class*="st-key-node_"][class*="_failed"]::before {background:#ff7d7d; border-color:#ff7d7d; transform:rotate(45deg);}
+[class*="st-key-node_"][class*="_skipped"]::before {border-style:dashed;}
+.st-key-agents button {background:transparent; border:0; padding:.45rem .1rem 0; min-height:2.9rem;
+  width:100%; justify-content:flex-start; text-align:left;}
+.st-key-agents button:hover {background:#12317f;}
+.st-key-agents button [data-testid="stIconMaterial"] {display:none;}
+.st-key-agents button p {font:.7rem/1.45 'IBM Plex Mono', monospace !important; text-transform:none !important;
+  letter-spacing:0 !important; color:#b4d0f4; white-space:nowrap;}
+.st-key-agents button strong {color:#d9ecff;}
+[data-testid="stPopoverBody"] {background:#06143c; border:1px solid #f6e94b; max-width:min(22rem, 92vw);}
+[data-testid="stPopoverBody"] p {margin:.1rem 0;}
+ol.working {list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(7, 1fr);
+  row-gap:.5rem;}
+ol.working li {margin:0; padding:.5rem 0 0; border-top:2px solid #3d63bd; color:#b4d0f4;
+  font:600 .95rem 'Chakra Petch', sans-serif; text-transform:uppercase;}
+ol.working li.here {border-top-color:#f6e94b; color:#f6e94b;}
+p.busy {margin:.2rem 0 0; font:.7rem 'IBM Plex Mono', monospace; color:#b4d0f4; min-height:1.3rem;}
+@media (max-width: 640px) { ol.working {grid-template-columns:repeat(4, 1fr);} ol.working li {font-size:.8rem;} }
+@media (prefers-reduced-motion: no-preference) {
+  ol.working li.here {animation:working 1.2s ease-in-out infinite;}
+}
+@keyframes working { 50% {border-top-color:#3d63bd;} }
 .st-key-branch {gap:0 !important; border-bottom:1px solid #3d63bd;}
 .st-key-branch a {border-radius:0; padding:.25rem 1rem;}
 .st-key-branch_on a {background:#06143c; border-bottom:2px solid #f6e94b;}
@@ -212,7 +240,7 @@ h2, h3 {font-size:1.05rem !important; text-transform:uppercase; letter-spacing:.
 [class*="st-key-agent_"] p {margin:0;}
 .who {font:700 .9rem 'Chakra Petch', sans-serif; text-transform:uppercase; letter-spacing:.06em;}
 .time {font:600 1.7rem 'IBM Plex Mono', monospace; color:#f6e94b;}
-.what {font:.72rem 'IBM Plex Mono', monospace; text-transform:uppercase; color:#b4d0f4;}
+.what {font:.72rem 'IBM Plex Mono', monospace; color:#b4d0f4;}
 .output {font-size:.82rem; line-height:1.45; margin-top:.5rem !important;}
 
 /* Panels: thin lines, sharp corners. */
@@ -260,7 +288,7 @@ h1.hero {font-size:clamp(2.6rem, 8vw, 6.4rem) !important; line-height:.98; font-
 @media (max-width:900px) {
   .st-key-flow {flex-wrap:wrap; row-gap:.8rem !important; overflow:visible;}
   .st-key-flow > div {flex:1 1 25%; min-width:25%;}
-  .st-key-flow > div:has(.agents) {flex:1 1 100%; min-width:100%; order:9;}
+  .st-key-flow > div:has(.st-key-agents), .st-key-flow > .st-key-agents {flex:1 1 100%; min-width:100%; order:9;}
   .st-key-agentline [class*="st-key-agent_"] {flex:1 1 100%; min-width:100%;}
 }
 @media (max-width:640px) {
@@ -270,7 +298,7 @@ h1.hero {font-size:clamp(2.6rem, 8vw, 6.4rem) !important; line-height:.98; font-
   .st-key-flow > div {flex-basis:25%;}
   [class*="st-key-step_"] a p {font-size:.85rem;}
   .state {font-size:.62rem;}
-  .agents li {font-size:.6rem;}
+  .st-key-agents button p {font-size:.6rem !important;}
   .kpis div:first-child {grid-column:span 1;}
   .st-key-askbox button {width:100%;}
 }

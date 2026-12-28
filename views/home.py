@@ -42,7 +42,8 @@ def loaders() -> None:
                 sheets = ingestion.sheet_names(upload.name, content)
                 sheet = st.selectbox("Sheet", sheets) if len(sheets) > 1 else None
                 if st.button("Load file", type="primary"):
-                    ui.set_dataset(upload.name, content, "UPLOADED", sheet)
+                    with st.spinner("Reading your file..."):
+                        ui.set_dataset(upload.name, content, "UPLOADED", sheet)
                     st.rerun()
             except ingestion.IngestionError as error:
                 st.error(str(error))
@@ -51,7 +52,8 @@ def loaders() -> None:
         st.subheader("Or try a sample")
         choice = st.selectbox("Sample dataset", list(ui.SAMPLES))
         if st.button("Load sample"):
-            ui.load_sample(choice)
+            with st.spinner("Loading the sample..."):
+                ui.load_sample(choice)
             st.rerun()
         st.caption("REAL = recorded transactions from a public repository. SYNTHETIC = generated "
                    "for this project with values fixed by construction.")

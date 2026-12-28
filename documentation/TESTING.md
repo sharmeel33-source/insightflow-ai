@@ -5,7 +5,9 @@ Run `python -m pytest` after installing `requirements-dev.txt`.
 ## Last results (2026-12-28, Windows 10, Python 3.10.0)
 | Check | Result |
 |---|---|
-| Test suite in a fresh clone and new virtual environment | 236 passed, 0 failed |
+| Test suite in a fresh clone and new virtual environment | 240 passed, 0 failed |
+| Two visitors at once in Edge, different files: screens, reports, AI prompts (stand-in), logs, disk | neither saw the other's data |
+| Loading states in screenshots, and tapping each agent with touch emulation | checked |
 | `pip check` | no broken requirements |
 | Every page in Microsoft Edge (headless) | 1366x850 and 390x844: no exceptions or browser errors, no sideways overflow |
 | Automated check of each page: light backgrounds, text contrast under 4.5 to 1 | none found. The check reads CSS colours only (not chart canvases or the dot field); it flags slider value labels, which were checked by eye |
