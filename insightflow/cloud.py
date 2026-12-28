@@ -33,6 +33,10 @@ RATES = {
 DAILY_NEURONS = 5_000
 DAILY_CALLS = 100
 VISITOR_CALLS = 10
+# Hosting can restart the app and wipe the saved count. An app that finds no saved count cannot
+# know what was already used today, so until the next UTC day it allows only this much.
+RESTART_NEURONS = 2_000
+RESTART_CALLS = 40
 MAX_TOKENS = 700  # the longest reply measured was under 300
 
 STORE = Path(__file__).resolve().parents[1] / "reports"  # ignored by git
@@ -87,12 +91,18 @@ _MEMORY: dict = {}  # today's usage, also kept in memory in case the file cannot
 def usage_today() -> dict:
     day = datetime.now(timezone.utc).date().isoformat()
     saved = _read(STORE / "online_usage.json")
+    lost = not saved and not _MEMORY  # a new install, or the saved count was wiped
     for source in (_MEMORY, saved):
         if source.get("day") != day:
             source.clear()
             source.update(day=day, calls=0, neurons=0.0)
+    partial = bool(lost or saved.get("partial") or _MEMORY.get("partial"))
+    if partial:
+        _MEMORY["partial"] = True
     return {"day": day, "calls": max(saved["calls"], _MEMORY["calls"]),
-            "neurons": max(saved["neurons"], _MEMORY["neurons"])}
+            "neurons": max(saved["neurons"], _MEMORY["neurons"]),
+            "call_limit": RESTART_CALLS if partial else DAILY_CALLS,
+            "neuron_limit": RESTART_NEURONS if partial else DAILY_NEURONS}
 
 
 def _record(calls: int, neurons: float) -> None:
@@ -195,7 +205,8 @@ def ask(prompt: str, schema: dict, creds: tuple[str, str] | None = None, visitor
             today = usage_today()
             if visitor is not None and visitor.get("calls", 0) >= VISITOR_CALLS:
                 raise Unavailable(f"You have used your {VISITOR_CALLS} online requests for this visit.")
-            if today["calls"] >= DAILY_CALLS or today["neurons"] + estimate > DAILY_NEURONS:
+            if (today["calls"] >= today["call_limit"]
+                    or today["neurons"] + estimate > today["neuron_limit"]):
                 raise Unavailable("This app's daily limit for online AI is reached "
                                   "(it resets at 00:00 UTC).")
         _record(1, estimate)  # reserved before the call, corrected afterwards

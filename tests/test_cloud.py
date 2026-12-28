@@ -2,6 +2,7 @@
 import io
 import json
 import urllib.error
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -109,7 +110,15 @@ def test_a_reply_that_is_not_json_does_not_switch_the_service_off(service):
     assert not isinstance(caught.value, cloud.Unavailable)
 
 
+def saved_count(calls=0, neurons=0.0, days_ago=0):
+    """A count left on disk by an app that has been running, so the full allowance applies."""
+    day = datetime.now(timezone.utc).date() - timedelta(days=days_ago)
+    cloud._write(cloud.STORE / "online_usage.json",
+                 {"day": day.isoformat(), "calls": calls, "neurons": neurons})
+
+
 def test_visitor_and_daily_limits(service, monkeypatch):
+    saved_count()
     stub = service(response(json.dumps(PLAN)))
     visitor = {"calls": 0}
     for number in range(cloud.VISITOR_CALLS):
@@ -125,12 +134,36 @@ def test_visitor_and_daily_limits(service, monkeypatch):
 
 
 def test_the_neuron_budget_stays_below_the_free_allowance(service):
+    saved_count()
     service(response(json.dumps(PLAN), tokens=(3000, cloud.MAX_TOKENS)))
     assert cloud.DAILY_NEURONS < 10_000
     with pytest.raises(cloud.Unavailable, match="daily limit"):
         for number in range(1000):
             cloud.ask("x" * 9000 + str(number), {}, creds=CREDS)  # about 3,000 tokens
     assert cloud.usage_today()["neurons"] <= cloud.DAILY_NEURONS
+
+
+def test_a_lost_count_gives_a_small_allowance_until_the_next_day(service):
+    stub = service(response(json.dumps(PLAN), tokens=(100, 20)))  # small, so calls run out first
+    assert cloud.usage_today()["call_limit"] == cloud.RESTART_CALLS < cloud.DAILY_CALLS
+    for number in range(cloud.RESTART_CALLS):
+        cloud.ask(f"prompt {number}", {}, creds=CREDS, visitor={})
+    with pytest.raises(cloud.Unavailable, match="daily limit"):
+        cloud.ask("one more", {}, creds=CREDS, visitor={})
+    assert len(stub.bodies) == cloud.RESTART_CALLS
+    cloud._MEMORY.clear()  # restarting again does not lift the small allowance
+    assert cloud.usage_today()["call_limit"] == cloud.RESTART_CALLS
+
+
+def test_the_full_allowance_returns_the_next_day(service, monkeypatch):
+    saved_count(calls=cloud.RESTART_CALLS, days_ago=1)
+    assert cloud.usage_today()["call_limit"] == cloud.DAILY_CALLS
+    assert cloud.usage_today()["calls"] == 0
+    cloud._MEMORY.clear()
+    (cloud.STORE / "online_usage.json").unlink()
+    monkeypatch.setattr(cloud, "_write", lambda path, value: None)  # hosting that cannot save
+    cloud._MEMORY.update(day="2000-01-01", calls=5, neurons=1.0, partial=True)
+    assert cloud.usage_today()["call_limit"] == cloud.DAILY_CALLS
 
 
 def test_sample_answers_are_cached_and_uploads_are_not(service, tmp_path):

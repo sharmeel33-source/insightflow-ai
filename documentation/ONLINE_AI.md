@@ -64,8 +64,10 @@ uploaded file the app asks for consent first.
 The app stops itself at **100 requests or 5,000 neurons a day** and **10 requests per visit**.
 The visit limit resets if the page is reloaded; the daily limit is the real protection. It
 counts only this app: **it cannot see what other apps on your account have used.** If they use
-up the allowance, this app switches to No AI. A restart on hosting that wipes files resets the
-count. On the Workers Paid plan, use above the free allowance is charged.
+up the allowance, this app switches to No AI. An app that finds no saved count (a new install,
+or hosting that wiped its files) allows only **40 requests or 2,000 neurons** until the next
+00:00 UTC; see [DEPLOY.md](DEPLOY.md). On the Workers Paid plan, use above the free allowance
+is charged.
 
 ## If it fails
 A used-up allowance, a rejected token, a retired model or no connection switches the app

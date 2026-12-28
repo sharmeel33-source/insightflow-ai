@@ -1,17 +1,43 @@
 # Deployment
 
-Nothing has been deployed; these steps have **not been run**.
-
-## Mode A: local, with optional LLM
+## Mode A: local, with optional model
 README quick start, then `LLM_INTEGRATION.md`.
 
-## Mode B: public demo, no LLM
-1. Push this folder to GitHub.
-2. https://share.streamlit.io → Create app → branch `main`, file `app.py`, Python 3.10.
-3. No secrets needed. Ollama will not be present, so the app reports non-LLM mode.
+## Mode B: Streamlit Community Cloud
+1. At https://share.streamlit.io choose **Create app**, then deploy from GitHub.
+2. Repository `sharmeel33-source/insightflow-ai`, branch `main`, main file `app.py`.
+3. Under **Advanced settings** choose **Python 3.12**. Changing it later means deleting the app
+   and deploying again.
+4. Optional, for online AI: paste into **Secrets** (same dialog) the two names below, with your
+   own values. Without them the app runs in No AI mode.
+   ```toml
+   CLOUDFLARE_ACCOUNT_ID = ""
+   CLOUDFLARE_API_TOKEN = ""
+   ```
+5. Keep the Cloudflare account on the **Workers Free** plan, so that use above the free
+   allowance is refused and not charged.
 
-The real sample is about 7 MB and is committed. Free hosting has limited memory; a large
-upload may fail there even though it is within the local limit. Keep the CC BY credit.
+Ollama is not available there, so the Local mode is not offered. Keep the CC BY credit for the
+real sample.
 
-`app.py` as the main file shows Streamlit's white page for a moment while loading. Running
-`serve.py` avoids that. It has been tested on this computer only, not on Streamlit Community Cloud.
+## The daily AI limit after a restart
+The count of today's requests is a file on the server. Hosting can wipe it. An app that finds
+no saved count cannot know what was already used, so until the next 00:00 UTC it allows only
+40 requests or 2,000 neurons, not 100 or 5,000. From then on it has counted the whole day and
+the full limit applies.
+
+This bounds each restart; it cannot add up usage across them. Several restarts in one day
+could still use Cloudflare's whole free allowance (10,000 neurons). On the Free plan the
+service then stops until 00:00 UTC, the app switches to No AI, and nothing is charged. Other
+apps on the same account would be without it too.
+
+## Which main file
+Use `app.py`. `serve.py` wraps the same app in `st.App` to colour Streamlit's white loading
+page. Streamlit's documentation describes starting such a file with `streamlit run`, but its
+Community Cloud pages say nothing about it, and it has not been tried there. So the loading
+page is white for a moment online. Nothing else differs.
+
+## Memory
+MEMORY_LINE
+
+Community Cloud puts an app to sleep after 12 hours without visitors; the next visit wakes it.

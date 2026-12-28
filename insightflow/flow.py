@@ -138,10 +138,10 @@ def agent_nodes() -> None:
 def ai_left() -> int:
     """Online AI requests this visit can still make."""
     today = cloud.usage_today()
-    if today["neurons"] >= cloud.DAILY_NEURONS:
+    if today["neurons"] >= today["neuron_limit"]:
         return 0
     used = st.session_state.get("online_visitor", {}).get("calls", 0)
-    return max(0, min(cloud.VISITOR_CALLS - used, cloud.DAILY_CALLS - today["calls"]))
+    return max(0, min(cloud.VISITOR_CALLS - used, today["call_limit"] - today["calls"]))
 
 
 def readout() -> str:

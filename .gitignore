@@ -5,3 +5,4 @@ __pycache__/
 reports/
 .streamlit/secrets.toml
 *.log
+start_local.cmd

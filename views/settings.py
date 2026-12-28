@@ -20,8 +20,8 @@ st.subheader("Online (Cloudflare)")
 if cloud.credentials():
     today = cloud.usage_today()
     st.success(f"A token is set. Model: {cloud.MODEL}.")
-    st.caption(f"Used today (UTC) by this app: {today['calls']} of {cloud.DAILY_CALLS} requests, "
-               f"about {today['neurons']:,.0f} of {cloud.DAILY_NEURONS:,} neurons. Each visit is "
+    st.caption(f"Used today (UTC) by this app: {today['calls']} of {today['call_limit']} requests, "
+               f"about {today['neurons']:,.0f} of {today['neuron_limit']:,} neurons. Each visit is "
                f"limited to {cloud.VISITOR_CALLS} requests. Sample answers are cached.")
 else:
     st.info("No token is set. Put CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in "
