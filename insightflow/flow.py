@@ -203,6 +203,9 @@ h2, h3 {font-size:1.05rem !important; text-transform:uppercase; letter-spacing:.
 [class*="st-key-step_"] a p {font-weight:700; font-size:1.02rem; text-transform:uppercase; letter-spacing:.05em;}
 [class*="st-key-step_"] a:hover p {text-decoration:underline; text-underline-offset:4px;}
 [class*="st-key-step_"][class*="_here"] a p {color:#f6e94b;}
+/* Streamlit pulls a link's box in by a few pixels, so its neighbour covered the bottom edge. */
+:is(.st-key-bar, .st-key-flow, .st-key-branch) [data-testid="stElementContainer"]:has([data-testid="stPageLink"])
+  {margin:0 !important;}
 .state {margin:0; font:.72rem 'IBM Plex Mono', monospace; color:#b4d0f4; white-space:nowrap;}
 .st-key-agents {gap:0 !important; flex-wrap:nowrap; border-top:2px solid #3d63bd;}
 .st-key-agents > div {flex:1 1 0; min-width:0;}

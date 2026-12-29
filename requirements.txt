@@ -1,4 +1,4 @@
-# A change to this file also makes Streamlit Community Cloud restart the app.
+# A change to this file also makes Streamlit Community Cloud restart the app. Last change: navigation spacing.
 numpy==2.2.6
 pandas==2.3.3
 scikit-learn==1.7.2
