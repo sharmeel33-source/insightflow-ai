@@ -4,6 +4,8 @@ Upload a CSV or Excel file and get data-quality checks, previewable cleaning, KP
 anomalies, forecasts, plain-English questions and an executive report. Numbers come from
 deterministic Python and SQL. A local language model is optional.
 
+**Live app:** https://insightflow-sharmeel.streamlit.app
+
 > **AI is optional.** On 32 known-answer questions the app got 19 of 22 answerable ones right
 > with either the local or the online model. Locally it gave 1 wrong answer and answered 1
 > impossible question; online it gave 1 wrong answer and refused all 10 impossible ones

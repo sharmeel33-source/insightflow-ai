@@ -17,6 +17,9 @@ Run `python -m pytest` after installing `requirements-dev.txt`.
 | Upload, apply a cleaning step, report and CSV downloads in Edge | succeeded |
 | 32 + 12 known-answer questions, local and online | see [LLM_COMPARISON.md](LLM_COMPARISON.md) |
 
+The live app on Streamlit Community Cloud was also checked by hand, including an online AI
+question and the PDF download.
+
 The automated tests use stand-ins for both models and block the real online service.
 
 ## Known-answer testing
@@ -25,5 +28,5 @@ Synthetic totals follow from how the file is built (105,000 revenue; Gamma 50,00
 are compared with separate pandas calculations.
 
 ## Not tested
-Other language models or graphics cards, Streamlit Community Cloud, macOS, real phones, concurrent users, files near the size limits, and how exports look in desktop
+Other language models or graphics cards, macOS, real phones, concurrent users, files near the size limits, and how exports look in desktop
 readers.

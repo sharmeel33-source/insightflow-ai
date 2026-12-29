@@ -4,6 +4,8 @@
 README quick start, then `LLM_INTEGRATION.md`.
 
 ## Mode B: Streamlit Community Cloud
+Live at https://insightflow-sharmeel.streamlit.app. The steps used:
+
 1. At https://share.streamlit.io choose **Create app**, then deploy from GitHub.
 2. Repository `sharmeel33-source/insightflow-ai`, branch `main`, main file `app.py`.
 3. Under **Advanced settings** choose **Python 3.12**. Changing it later means deleting the app
