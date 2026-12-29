@@ -5,7 +5,7 @@ import plotly.express as px
 import streamlit as st
 
 from insightflow import analytics, semantic, ui
-from insightflow.formatting import number
+from insightflow.formatting import money, number
 
 ui.require_dataset()
 ui.header("Automated Analytics", "KPIs, trends and comparisons chosen from the column types.")
@@ -18,7 +18,7 @@ if not model.measures:
 
 kpis = analytics.kpis(model)
 st.html("<dl class='kpis'>" + "".join(
-    f"<div><dt>{html.escape(str(k['name']))}</dt><dd>{number(k['value'])}</dd></div>" for k in kpis)
+    f"<div><dt>{html.escape(str(k['name']))}</dt><dd>{money(k['value'], model.unit(k['column']))}</dd></div>" for k in kpis)
     + "</dl>")
 with st.expander("Why these KPIs?"):
     st.dataframe(pd.DataFrame(kpis)[["name", "why"]], hide_index=True)
@@ -35,13 +35,13 @@ with tabs[0]:
         frequency = right.selectbox("Period", options, index=options.index(
             analytics.default_frequency(data[model.date].dropna())))
         table = analytics.trend(model, measure, frequency)
-        ui.line(table, f"{measure} ({model.measures[measure]}) per period")
+        ui.line(table, ui.titled(f"{measure} ({model.measures[measure]}) per period", model.unit(measure)))
         summary = analytics.trend_summary(table)
         if summary and summary["change_pct"] is not None:
             st.write(f"Latest complete period {summary['latest_period']}: "
-                     f"**{number(summary['latest_value'])}** "
+                     f"**{money(summary['latest_value'], model.unit(measure))}** "
                      f"({summary['change_pct']:+.1f}% on {summary['previous_period']}).")
-        st.dataframe(table.drop(columns="start"), hide_index=True)
+        ui.results(table.drop(columns="start"), measure, model.unit(measure))
     else:
         st.info("Trends need a date column and a numeric measure.")
 
@@ -52,10 +52,10 @@ with tabs[1]:
         measure = right.selectbox("Value", list(model.measures),
                                   index=list(model.measures).index(model.primary), key="group-measure")
         table = analytics.group_by(model, dimension, measure)
-        ui.bar(table, dimension, "value", f"Top {measure} by {dimension}")
+        ui.bar(table, dimension, "value", ui.titled(f"Top {measure} by {dimension}", model.unit(measure)))
         if len(table) > 15:
             st.write("**Lowest**")
-            st.dataframe(table.tail(10).iloc[::-1], hide_index=True)
+            ui.results(table.tail(10).iloc[::-1], measure, model.unit(measure))
         others = [d for d in dimensions if d != dimension]
         if others:
             st.write("**Drill down**")
@@ -65,7 +65,7 @@ with tabs[1]:
             subset = semantic.Model(data[data[dimension].astype("string") == value], model.types,
                                     model.measures)
             ui.bar(analytics.group_by(subset, then, measure), then, "value",
-                   f"{value}: {measure} by {then}")
+                   ui.titled(f"{value}: {measure} by {then}", model.unit(measure)))
     else:
         st.info("No suitable category column.")
 
@@ -76,7 +76,7 @@ with tabs[2]:
         figure = px.imshow(matrix, zmin=-1, zmax=1, color_continuous_scale=ui.DIVERGING,
                            text_auto=".2f", title="PEARSON CORRELATION")
         ui.show(figure, height=420, legend=False)
-        st.dataframe(pairs, hide_index=True)
+        ui.results(pairs)
         if any(analytics.derived_from(model, a, b) for a, b in zip(pairs["first"], pairs["second"])):
             st.caption("Correlations with the derived Revenue column are built in by its formula.")
 
@@ -103,7 +103,7 @@ with tabs[3]:
         elif dimensions:
             table = analytics.group_by(model, x, y)
             if kind == "Bar":
-                ui.bar(table, x, "value", f"{y} by {x}")
+                ui.bar(table, x, "value", ui.titled(f"{y} by {x}", model.unit(y)))
             elif len(table) <= 5 and (table["value"] >= 0).all() and model.measures[y] == "sum":
                 ui.show(px.pie(table, names=x, values="value", title=f"Share of {y}"))
             else:

@@ -11,6 +11,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from . import cloud, ingestion, llm, semantic
+from .formatting import money
 from .cleaning import apply_all
 from .database import Database
 
@@ -24,6 +25,9 @@ SAMPLES = {
 CREDIT = ("REAL data: Chen, D. (2012). Online Retail II [Dataset]. UCI Machine Learning "
           "Repository. https://doi.org/10.24432/C5CG6D. Licensed CC BY 4.0. Modified: "
           "non-United Kingdom rows only, with the overlapping December 2010 days kept once.")
+REAL_SAMPLE = "REAL_online_retail_II_non_uk.csv"
+REAL_NOTE = ("This REAL sample leaves out all United Kingdom sales: its totals cover orders from "
+             "other countries only. Amounts are in GBP.")
 
 # Lemon is the only accent; other series are shades of ice and differ by dash or symbol.
 # Green and red are kept for status.
@@ -77,6 +81,34 @@ def line(table: pd.DataFrame, title: str, height: int = 360) -> None:
     show(figure, height=height)
 
 
+HEADINGS = {"period": "Period", "rows": "Number of rows", "share": "Share of total",
+            "growth": "Change on previous period", "partial": "Incomplete period",
+            "anomaly": "Unusual", "score": "Unusual score", "expected": "Typical value",
+            "forecast": "Forecast", "lower": "Low end of range", "upper": "High end of range",
+            "first": "First column", "second": "Second column", "correlation": "Correlation"}
+
+
+def titled(measure, unit: str | None = None) -> str:
+    return f"{measure} ({unit})" if unit else str(measure)
+
+
+def results(table: pd.DataFrame, value: str = "Value", unit: str | None = None, **kwargs) -> None:
+    """A table of calculated results: named columns and thousands separators."""
+    names = {**HEADINGS, "value": value}
+    if unit:
+        names.update({k: f"{names[k]} ({unit})" for k in ("value", "expected", "forecast", "lower", "upper")})
+    shown = table.copy()
+    for column in shown.select_dtypes("float").columns:  # shares are fractions; keep their digits
+        if column not in ("share", "growth"):
+            shown[column] = shown[column].round(3 if column == "correlation" else 2)
+    shown = shown.rename(columns=names)
+    percent = {HEADINGS["share"], HEADINGS["growth"]}
+    config = {c: st.column_config.NumberColumn(format="percent" if c in percent else "localized")
+              for c in shown.columns
+              if pd.api.types.is_numeric_dtype(shown[c]) and not pd.api.types.is_bool_dtype(shown[c])}
+    st.dataframe(shown, hide_index=True, column_config=config, **kwargs)
+
+
 def new_version() -> str:
     """Identifies one state of one dataset. It is used as a cache key, and Streamlit's cache
     is shared by every visitor, so it must never repeat across sessions."""
@@ -98,6 +130,9 @@ def per_dataset(name: str, make, message: str):
 def set_dataset(name: str, content: bytes, label: str, sheet: str | None = None,
                 sample: bool = False) -> None:
     frame, info = ingestion.load(name, content, sheet)
+    if sample and name == REAL_SAMPLE:  # shown names and units; the file itself is unchanged
+        frame["Country"] = frame["Country"].replace("EIRE", "Ireland (EIRE)")
+        frame.attrs["currency"] = "GBP"
     state = st.session_state
     state["dataset"] = {"name": name, "label": label, "sample": sample, "original": frame, "info": info,
                         "operations": [], "trail": [], "derived": {}, "version": new_version()}
@@ -115,6 +150,7 @@ def load_sample(title: str) -> None:
 def set_operations(operations: list) -> None:
     dataset = st.session_state["dataset"]
     cleaned, trail = apply_all(dataset["original"], operations)
+    cleaned.attrs.update(dataset["original"].attrs)
     dataset.update(operations=operations, trail=trail, cleaned=cleaned,
                    derived={}, version=new_version())
     for key in ("run", "answer", "interpretation", "model", "database", "llm_claims"):
@@ -166,6 +202,7 @@ def header(title: str, caption: str) -> None:
         st.markdown(f"**{dataset['label']}** data · `{dataset['name']}` · "
                     f"{len(current_frame()):,} rows{cleaned}")
         if dataset["label"] == "REAL":
+            st.caption(REAL_NOTE)
             st.caption(CREDIT)
 
 
@@ -195,7 +232,9 @@ def ai_switch() -> None:
         state["ai_choice"] = LOCAL if local_model() else ONLINE if cloud.credentials() else NO_AI
     if state.pop("ai_switch_off", False):
         state["ai_choice"] = NO_AI
-    st.radio("AI mode", [LOCAL, ONLINE, NO_AI], key="ai_choice", horizontal=True,
+    # The local model needs Ollama on the machine that runs the app, so a hosted copy never offers it.
+    offered = [LOCAL] if local_model() or state["ai_choice"] == LOCAL else []
+    st.radio("AI mode", [*offered, ONLINE, NO_AI], key="ai_choice", horizontal=True,
              on_change=_forget_ai_results, width="content")
 
 

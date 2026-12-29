@@ -175,3 +175,19 @@ def test_each_agents_output_can_be_opened_from_the_flow_line():
     shown = everything_shown(go(app, "home"))
     for agent in app.session_state["run"].agents:
         assert agent.summary in shown, agent.agent
+
+
+def test_the_local_model_is_not_offered_without_ollama():
+    app = start(None)
+    modes = next(r for r in app.radio if r.label == "AI mode").options
+    assert "Local (Ollama)" not in modes and "No AI" in modes
+
+
+def test_the_real_sample_says_it_leaves_out_uk_sales_and_shows_gbp():
+    app = start("REAL · Online Retail II, non-UK extract (UCI)")
+    assert any("leaves out all United Kingdom sales" in c.value for c in app.caption)
+    go(app, "ask")
+    app.text_input[0].set_value("top three countries by revenue")
+    next(b for b in app.button if b.label == "Answer").click().run()
+    assert any("Ireland (EIRE) (GBP 610,244.27)" in s.value for s in app.success)
+    assert list(app.dataframe[0].value.columns) == ["Country", "Total Revenue (GBP)", "Number of rows"]

@@ -4,7 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from insightflow import analytics, ingestion, ui
-from insightflow.formatting import number
+from insightflow.formatting import money, number
 
 st.html("<h1 class='hero'>Ask your <span>data</span></h1>")
 loaded = "dataset" in st.session_state
@@ -51,6 +51,8 @@ def loaders() -> None:
     with right, st.container(key="panel_samples"):
         st.subheader("Or try a sample")
         choice = st.selectbox("Sample dataset", list(ui.SAMPLES))
+        if ui.SAMPLES[choice] == ui.REAL_SAMPLE:
+            st.caption(ui.REAL_NOTE)
         if st.button("Load sample"):
             with st.spinner("Loading the sample..."):
                 ui.load_sample(choice)
@@ -70,6 +72,7 @@ else:
     model = ui.model()
     st.success(f"Loaded {dataset['label']} data: {dataset['name']}")
     if dataset["label"] == "REAL":
+        st.caption(ui.REAL_NOTE)
         st.caption(ui.CREDIT)
 
     narrow, wide = st.columns([3, 9])
@@ -90,13 +93,14 @@ else:
             if model.date:
                 table = analytics.trend(model, model.primary, analytics.default_frequency(
                     model.frame[model.date].dropna()))
-                ui.line(table, f"{model.primary} per period", height=330)
+                ui.line(table, ui.titled(f"{model.primary} per period", model.unit(model.primary)), height=330)
             else:
                 st.dataframe(analytics.describe(model), hide_index=True)
         with narrow:
             if dimensions:
                 top = analytics.group_by(model, dimensions[0], model.primary)
-                ui.bar(top, dimensions[0], "value", f"{model.primary} by {dimensions[0]}", limit=8)
+                ui.bar(top, dimensions[0], "value", ui.titled(f"{model.primary} by {dimensions[0]}",
+                                                              model.unit(model.primary)), limit=8)
 
     first, second, third = st.columns([5, 3, 4])
     with first, st.container(key="panel_types"):
@@ -105,7 +109,8 @@ else:
                      hide_index=True, height=220)
     with second, st.container(key="panel_kpi"):
         st.subheader("Totals")
-        st.html(pairs([(k["name"], number(k["value"])) for k in analytics.kpis(model)[:6]]))
+        st.html(pairs([(k["name"], money(k["value"], model.unit(k["column"])))
+                       for k in analytics.kpis(model)[:6]]))
     with third, st.container(key="panel_history"):
         st.subheader("Loaded in this session")
         st.dataframe(pd.DataFrame(st.session_state["history"]), hide_index=True)

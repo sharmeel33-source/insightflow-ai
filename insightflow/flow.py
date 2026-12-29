@@ -161,10 +161,15 @@ CSS = """
 .stApp {background-color:#0a2569;
   background-image:linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px);
   background-size:32px 32px;}
-header[data-testid="stHeader"] {background:transparent; height:2.2rem;}
+header[data-testid="stHeader"] {background:transparent;}
+/* The header is see-through: only its own buttons should take clicks. */
+header[data-testid="stHeader"], header[data-testid="stHeader"] [data-testid="stToolbar"]
+  {pointer-events:none;}
+header[data-testid="stHeader"] :is(button, a, [role="button"]) {pointer-events:auto;}
 /* Streamlit fades out-of-date content while it works; keep it readable. */
 [data-stale="true"] {opacity:.85 !important;}
-.block-container {padding:2.4rem 1.5rem 4rem; max-width:1420px;}
+/* the top padding clears Streamlit's header, which is 3.75rem high */
+.block-container {padding:4.4rem 1.5rem 4rem; max-width:1420px;}
 h1, h2, h3, .brand, .hero, [data-testid="stPageLink-NavLink"] p {font-family:'Chakra Petch', sans-serif;}
 h1 {font-size:1.9rem !important; text-transform:uppercase; letter-spacing:.04em; padding:.4rem 0 0 !important;}
 h2, h3 {font-size:1.05rem !important; text-transform:uppercase; letter-spacing:.09em; font-weight:700;
@@ -292,7 +297,7 @@ h1.hero {font-size:clamp(2.6rem, 8vw, 6.4rem) !important; line-height:.98; font-
   .st-key-agentline [class*="st-key-agent_"] {flex:1 1 100%; min-width:100%;}
 }
 @media (max-width:640px) {
-  .block-container {padding:2.4rem .8rem 3rem;}
+  .block-container {padding:4.4rem .8rem 3rem;}
   .st-key-bar {gap:.5rem !important;}
   .st-key-flow {row-gap:.5rem !important;}
   .st-key-flow > div {flex-basis:25%;}

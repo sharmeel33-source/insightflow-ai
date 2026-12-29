@@ -15,7 +15,7 @@ from . import analytics, anomaly, forecasting, profiling, semantic
 from .cleaning import suggest
 from .critic import Atom, Critic, vocabulary
 from .database import TABLE, Database, quote
-from .formatting import number
+from .formatting import money, number
 
 
 @dataclass
@@ -151,7 +151,7 @@ class AnalystAgent:
                 for kpi in analytics.kpis(model):
                     if kpi["agg"] not in ("sum", "mean"):
                         continue
-                    add("kpi", kpi["name"], f"{kpi['name']} is {number(kpi['value'])}.",
+                    add("kpi", kpi["name"], f"{kpi['name']} is {money(kpi['value'], model.unit(kpi['column']))}.",
                         {"value": kpi["value"], "column": kpi["column"]},
                         [Atom(kpi["value"], measure=kpi["column"], agg=kpi["agg"])],
                         [(f"SELECT {sql_of[kpi['agg']]}({quote(kpi['column'])}) FROM {TABLE}", [],
@@ -185,8 +185,9 @@ class AnalystAgent:
                           for way, key in (("DESC", "top_value"), ("ASC", "bottom_value"))]
                 add("group", f"{measure} by {dimension}",
                     f"Across {number(len(table))} values of {dimension}, {best[dimension]} has the "
-                    f"highest {how} {measure} ({number(best['value'])}{share}) and {worst[dimension]} "
-                    f"the lowest ({number(worst['value'])}).", facts, atoms, checks)
+                    f"highest {how} {measure} ({money(best['value'], model.unit(measure))}{share}) and "
+                    f"{worst[dimension]} the lowest ({money(worst['value'], model.unit(measure))}).",
+                    facts, atoms, checks)
             elif operation == "trend":
                 measure = columns[1]
                 frequency = analytics.default_frequency(model.frame[model.date].dropna())
@@ -197,10 +198,10 @@ class AnalystAgent:
                 facts = {**summary, "change_pct": round(summary["change_pct"], 1), "measure": measure}
                 direction = "up" if facts["change_pct"] > 0 else "down" if facts["change_pct"] < 0 else "unchanged"
                 add("trend", f"{measure} over time",
-                    f"{measure} in {summary['latest_period']} was {number(summary['latest_value'])}, "
+                    f"{measure} in {summary['latest_period']} was {money(summary['latest_value'], model.unit(measure))}, "
                     f"{direction} {number(abs(facts['change_pct']))}% on {summary['previous_period']} "
-                    f"({number(summary['previous_value'])}). The highest complete period was "
-                    f"{summary['best_period']} at {number(summary['best_value'])}.", facts,
+                    f"({money(summary['previous_value'], model.unit(measure))}). The highest complete period was "
+                    f"{summary['best_period']} at {money(summary['best_value'], model.unit(measure))}.", facts,
                     [Atom(summary["latest_value"], "latest", measure=measure,
                           agg=model.measures[measure], period=summary["latest_period"]),
                      Atom(summary["previous_value"], "previous", measure=measure,
@@ -240,8 +241,8 @@ class AnalystAgent:
                 for index, row in enumerate(found.head(3).itertuples(), 1):
                     facts.update({f"period_{index}": row.period, f"value_{index}": float(row.value),
                                   f"expected_{index}": float(row.expected)})
-                    listed.append(f"{row.period} ({number(row.value)} against a typical "
-                                  f"{number(row.expected)})")
+                    listed.append(f"{row.period} ({money(row.value, model.unit(measure))} against a typical "
+                                  f"{money(row.expected, model.unit(measure))})")
                 atoms = [Atom(len(found), kind="count", noun="period"),
                          Atom(len(table), kind="count", noun="period")]
                 checks = []
@@ -267,9 +268,10 @@ class AnalystAgent:
                          "mae": result["test_error"]["MAE"], "method": result["best"],
                          "measure": columns[1]}
                 add("forecast", f"Forecast of {columns[1]}",
-                    f"{result['best']} gives a {columns[1]} forecast of {number(facts['forecast'])} "
-                    f"for {facts['period']} (approximate range {number(facts['lower'])} to "
-                    f"{number(facts['upper'])}; test mean absolute error {number(facts['mae'])}).",
+                    f"{result['best']} gives a {columns[1]} forecast of {money(facts['forecast'], model.unit(columns[1]))} "
+                    f"for {facts['period']} (approximate range {money(facts['lower'], model.unit(columns[1]))} to "
+                    f"{money(facts['upper'], model.unit(columns[1]))}; test mean absolute error "
+                    f"{money(facts['mae'], model.unit(columns[1]))}).",
                     facts,
                     [Atom(facts["forecast"], "forecast", measure=columns[1], period=facts["period"]),
                      Atom(facts["lower"], "lower", measure=columns[1], period=facts["period"]),

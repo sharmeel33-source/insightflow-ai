@@ -50,7 +50,7 @@ the visitor has left.
 
 | Mode | What runs | Status |
 |---|---|---|
-| Local (Ollama) | `qwen3.5:4b` on your computer (`ollama pull qwen3.5:4b`) | tested with the real model |
+| Local (Ollama) | `qwen3.5:4b` on your computer (`ollama pull qwen3.5:4b`); offered only when you run the app yourself | tested with the real model |
 | Online (Cloudflare) | `@cf/qwen/qwen2.5-coder-32b-instruct` with your own token ([setup](documentation/ONLINE_AI.md)) | run for real: 19 of 22 right, 1 wrong, about 2 s |
 | No AI | nothing | tested |
 

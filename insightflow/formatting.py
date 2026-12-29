@@ -2,6 +2,12 @@
 import math
 
 
+def money(value, unit: str | None = None) -> str:
+    """A number, with its currency when the data states one."""
+    text = number(value)
+    return f"{unit} {text}" if unit and text != "n/a" else text
+
+
 def number(value) -> str:
     if value is None or (isinstance(value, float) and math.isnan(value)):
         return "n/a"

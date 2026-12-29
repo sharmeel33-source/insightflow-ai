@@ -12,6 +12,7 @@ from . import profiling
 _NON_ADDITIVE = re.compile(r"price|rate|ratio|percent|%|age|score|rating|level|year|month|"
                            r"salary|distance|temperature|satisfaction", re.I)
 _REVENUE = re.compile(r"revenue|sales|turnover|amount|total|income|spend|value", re.I)
+_MONEY = re.compile(r"price|revenue|amount", re.I)
 _QUANTITY = re.compile(r"quantity|qty|units", re.I)
 _UNIT_PRICE = re.compile(r"(unit\s*)?price|unit\s*cost", re.I)
 
@@ -26,12 +27,17 @@ class Model:
     date: str | None = None
     primary: str | None = None
     notes: list[str] = field(default_factory=list)
+    currency: str | None = None  # only when the source states it
+
+    def unit(self, column) -> str | None:
+        """The currency of a money column, or None."""
+        return self.currency if self.currency and _MONEY.search(str(column)) else None
 
 
 def build(frame: pd.DataFrame) -> Model:
     types = profiling.column_types(frame)
     data = profiling.typed(frame, types)
-    model = Model(frame=data, types=types)
+    model = Model(frame=data, types=types, currency=frame.attrs.get("currency"))
     for column, kind in types.items():
         if kind == "numeric":
             model.measures[column] = "mean" if _NON_ADDITIVE.search(column) else "sum"

@@ -33,7 +33,7 @@ figure.add_scatter(x=future["period"], y=future["lower"], mode="lines", line={"w
                    fill="tonexty", fillcolor="rgba(246,233,75,0.18)", name="Approximate range")
 figure.add_scatter(x=future["period"], y=future["forecast"], name="Forecast", mode="lines+markers",
                    line={"color": ui.LEMON, "width": 2, "dash": "dash"})
-figure.update_layout(title=f"{measure}: {result['best']}", xaxis={"type": "category"})
+figure.update_layout(title=ui.titled(f"{measure}: {result['best']}", model.unit(measure)), xaxis={"type": "category"})
 ui.show(figure, height=420)
 if result["horizon"] < horizon:
     st.info(f"Horizon limited to {result['horizon']} periods by the length of the history.")
@@ -43,7 +43,7 @@ columns[0].metric("Held-back MAE", f"{error['MAE']:,.2f}")
 columns[1].metric("Held-back RMSE", f"{error['RMSE']:,.2f}")
 columns[2].metric("Held-back MAPE", "n/a" if error["MAPE_%"] is None else f"{error['MAPE_%']:.1f}%")
 st.info(result["why"])
-st.dataframe(future, hide_index=True)
+ui.results(future, measure, model.unit(measure))
 st.write(f"**Methods compared** over {result['origins']} backtest starting points")
 st.dataframe(result["comparison"], hide_index=True)
 for note in result["notes"]:

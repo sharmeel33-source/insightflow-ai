@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 
 from . import llm
-from .nlq import MONTHS, STOPWORDS, CannotAnswer, Plan, asks_quantity, quantity_column
+from .nlq import (MONTHS, STOPWORDS, CannotAnswer, Plan, asks_quantity, parts, quantity_column,
+                  requested_count)
 from .semantic import Model, chartable
 
 _NOT_FROM_A_TABLE = re.compile(
@@ -167,10 +168,11 @@ def to_plan(reply: dict, question: str, model: Model) -> Plan:
         wanted = str(item.get("value", "")).strip()
         if column == model.date or column in model.measures:
             raise CannotAnswer("Filtering on a number or a date range is not supported.")
-        values = {str(v).lower(): str(v) for v in data[column].dropna().unique()}
+        values = {name.lower(): str(v) for v in data[column].dropna().unique() for name in parts(str(v))}
         if wanted.lower() not in values:
             raise CannotAnswer(f"'{wanted}' does not appear in the {column} column.")
-        if not re.search(rf"(?<![a-z]){re.escape(wanted.lower())}(?![a-z])", lowered):
+        if not any(re.search(rf"(?<![a-z]){re.escape(name.lower())}(?![a-z])", lowered)
+                   for name in [wanted, *parts(values[wanted.lower()])]):
             continue  # a filter the question never asked for is dropped, not applied
         plan.filters.append((column, "=", values[wanted.lower()]))
 
@@ -200,6 +202,9 @@ def to_plan(reply: dict, question: str, model: Model) -> Plan:
     plan.ascending = reply.get("order") == "lowest"
     limit = reply.get("limit")
     plan.limit = max(1, min(limit if isinstance(limit, int) else 10, 100))
+    plan.asked = requested_count(question)
+    if plan.asked:
+        plan.limit = min(plan.asked, 100)
     frequency = reply.get("frequency")
     plan.frequency = frequency if frequency in FREQUENCIES else "Monthly"
     if intent in ("trend", "anomaly") and model.date is None:

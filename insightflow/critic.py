@@ -91,7 +91,7 @@ def vocabulary(model) -> dict:
                     "yes", "all", "none", "true", "false", "other", "total", "new"):
                 groups.add(name)
     return {"groups": groups, "measures": list(model.measures),
-            "columns": [str(c) for c in model.frame.columns]}
+            "columns": [str(c) for c in model.frame.columns], "currency": model.currency}
 
 
 def normalise_periods(text: str) -> str:
@@ -207,7 +207,9 @@ class Critic:
             if word:
                 return message.format(word.group(0))
         currency = _CURRENCY.search(unmeasured)
-        if currency and not any(currency.group(0).lower() in c.lower() for c in self.words["columns"]):
+        stated = {"GBP": ("gbp", "£")}.get(self.words.get("currency"), ())
+        if currency and currency.group(0).lower() not in stated and not any(
+                currency.group(0).lower() in c.lower() for c in self.words["columns"]):
             return f"'{currency.group(0)}' is a unit the data does not state."
 
         allowed_groups = {a.group.strip().lower() for a in atoms if a.group}
@@ -265,6 +267,7 @@ class Critic:
     def _unknown_name(self, masked: str) -> str | None:
         """A capitalised word in mid-sentence that names nothing in the finding."""
         known = {"mae", "rmse", "mape", "sql", "total", "average", "i", "r"}
+        known.add(str(self.words.get("currency") or "i").lower())
         known.update(w.lower() for c in self.words["columns"] for w in re.findall(r"[A-Za-z]+", c))
         known.update(MONTHS)
         for match in re.finditer(r"(?<![.!?:]\s)(?<!^)\b[A-Z][A-Za-z]+\b", masked):

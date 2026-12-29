@@ -60,11 +60,16 @@ if answer:
         st.error("The two calculations disagree, so no answer is given. Please report this.")
         ui.stop()
     table = answer.table
+    plan = answer.plan
+    unit = model.unit(plan.measure)
+    words = {"sum": "Total", "avg": "Average", "median": "Median", "max": "Maximum", "min": "Minimum"}
+    name = (f"{words[plan.agg]} {plan.measure}" if plan.intent not in ("count", "correlation")
+            else "Count")
     if answer.chart == "bar" and len(table) > 1:
-        ui.bar(table, answer.plan.dimension, "value", answer.calculation)
+        ui.bar(table, plan.dimension, "value", ui.titled(f"{name} by {plan.dimension}", unit))
     elif answer.chart in ("line", "anomaly"):
-        ui.line(table, answer.calculation)
-    st.dataframe(table, hide_index=True)
+        ui.line(table, ui.titled(f"{name} per period", unit))
+    ui.results(table, name, unit)
     with st.expander("How this was calculated"):
         st.write(answer.calculation)
         if answer.sql:

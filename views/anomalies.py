@@ -26,10 +26,10 @@ with periods:
         except ValueError as reason:
             st.warning(str(reason))
         else:
-            ui.line(table, f"{measure} with unusual periods marked")
+            ui.line(table, ui.titled(f"{measure} with unusual periods marked", model.unit(measure)))
             st.write(f"**{int(table['anomaly'].sum())} flagged** of {len(table)} complete periods.")
-            st.dataframe(table[table["anomaly"]][["period", "value", "expected", "score"]],
-                         hide_index=True)
+            ui.results(table[table["anomaly"]][["period", "value", "expected", "score"]],
+                       measure, model.unit(measure))
             st.caption("Method: difference from a 7-period centred rolling median, scored with a "
                        "modified z-score above 3.5 and at least 10% away from typical.")
 with records:

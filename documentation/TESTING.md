@@ -5,8 +5,8 @@ Run `python -m pytest` after installing `requirements-dev.txt`.
 ## Last results (2026-12-29)
 | Check | Result |
 |---|---|
-| Test suite in a fresh clone and new virtual environment, Windows 10, Python 3.10.0 | 242 passed, 0 failed |
-| The same on Linux (Ubuntu), Python 3.12.3 | 242 passed, 0 failed |
+| Test suite in a fresh clone and new virtual environment, Windows 10, Python 3.10.0 | 251 passed, 0 failed |
+| The same on Linux (Ubuntu), Python 3.12.3 | 251 passed, 0 failed |
 | Two visitors at once in Edge, different files: screens, reports, AI prompts (stand-in), logs, disk | neither saw the other's data |
 | Loading states in screenshots, and tapping each agent with touch emulation | checked |
 | `pip check` | no broken requirements |
@@ -18,7 +18,8 @@ Run `python -m pytest` after installing `requirements-dev.txt`.
 | 32 + 12 known-answer questions, local and online | see [LLM_COMPARISON.md](LLM_COMPARISON.md) |
 
 The live app on Streamlit Community Cloud was also checked by hand, including an online AI
-question and the PDF download.
+question and the PDF download. Every navigation button, AI mode and Settings was clicked at its
+top, middle and bottom, at desktop and phone sizes.
 
 The automated tests use stand-ins for both models and block the real online service.
 

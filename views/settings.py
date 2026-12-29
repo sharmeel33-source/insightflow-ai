@@ -4,6 +4,8 @@ from insightflow import cloud, ingestion, llm, ui
 
 ui.header("Settings", "AI modes, model status and privacy. Choose the mode in the top bar.")
 st.subheader("Local (Ollama)")
+st.caption("Only when you run the app on your own computer. The hosted copy cannot use it, so it is "
+           "not offered in the top bar there.")
 status = llm.status()
 if status["running"]:
     st.success(f"Ollama is running. Models: {', '.join(status['models']) or 'none installed'}.")

@@ -13,7 +13,7 @@ import pandas as pd
 
 from . import analytics, anomaly
 from .database import TABLE, Database, quote
-from .formatting import number
+from .formatting import money, number
 from .semantic import Model
 
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
@@ -33,6 +33,28 @@ SYNONYMS = {
 }
 
 
+_COUNT_WORDS = "one two three four five six seven eight nine ten".split()
+_HOW_MANY = "(" + "|".join(_COUNT_WORDS) + r"|\d{1,2})"
+_ASKED = [rf"\b(?:top|bottom|first|which|what|the|our)\s+{_HOW_MANY}\b",
+          rf"\b{_HOW_MANY}\s+(?:best|top|highest|biggest|largest|worst|lowest|smallest|leading|weakest)\b"]
+
+
+def requested_count(question: str) -> int:
+    """How many results the question asks to have named ("top three"), or 0."""
+    for pattern in _ASKED:
+        found = re.search(pattern, question.lower())
+        if found:
+            word = found.group(1)
+            return _COUNT_WORDS.index(word) + 1 if word in _COUNT_WORDS else int(word)
+    return 0
+
+
+def parts(value: str) -> list[str]:
+    """A value and the names inside it: "Ireland (EIRE)" also answers to Ireland and EIRE."""
+    found = re.fullmatch(r"(.+?) \((.+)\)", value)
+    return [value, *found.groups()] if found else [value]
+
+
 class CannotAnswer(ValueError):
     pass
 
@@ -47,6 +69,7 @@ class Plan:
     limit: int = 10
     ascending: bool = False
     frequency: str = "Monthly"
+    asked: int = 0  # how many the question wants named
     assumptions: list[str] = field(default_factory=list)
 
 
@@ -143,11 +166,13 @@ def parse(question: str, model: Model) -> Plan:
         if len(values) > 2000:
             continue
         for value in sorted((str(v) for v in values), key=len, reverse=True):
-            phrase = [_singular(w) for w in _words(value)]
-            if not phrase or all(w.isdigit() for w in phrase) or " ".join(phrase) in ("yes", "no"):
-                continue
-            if text.take(phrase) is not None:
-                plan.filters.append((column, "=", value))
+            for name in parts(value):
+                phrase = [_singular(w) for w in _words(name)]
+                if not phrase or all(w.isdigit() for w in phrase) or " ".join(phrase) in ("yes", "no"):
+                    continue
+                if text.take(phrase) is not None:
+                    plan.filters.append((column, "=", value))
+                    break
 
     # Columns, longest alias first. Numbers directly after "top"/"bottom" are a limit.
     candidates = sorted(((alias, c) for c in data.columns for alias in _aliases(c) if alias),
@@ -193,6 +218,12 @@ def parse(question: str, model: Model) -> Plan:
             if word == keyword and text.words[index + 1].isdigit() and not text.used[index + 1]:
                 limit = int(text.words[index + 1])
                 text.used[index + 1] = True
+    plan.asked = requested_count(question)
+    if plan.asked:
+        limit = limit or plan.asked
+        for index, word in enumerate(text.raw):
+            if word in (str(plan.asked), _COUNT_WORDS[plan.asked - 1] if plan.asked <= 10 else None):
+                text.used[index] = True
 
     correlation = text.any("correlation", "correlated", "correlate", "relationship", "related")
     unusual = text.any("unusual", "anomaly", "anomalies", "anomalous", "spike", "outlier",
@@ -327,6 +358,7 @@ def execute(plan: Plan, model: Model, database: Database) -> Answer:
     words = {"sum": "total", "avg": "average", "median": "median", "max": "maximum", "min": "minimum"}
     pandas_agg = {"sum": "sum", "avg": "mean", "median": "median", "max": "max", "min": "min"}
     note = " ".join(plan.assumptions)
+    unit = model.unit(plan.measure)
 
     if plan.intent == "correlation":
         filtered = Model(subset, model.types, model.measures, notes=model.notes)
@@ -348,7 +380,7 @@ def execute(plan: Plan, model: Model, database: Database) -> Answer:
         except ValueError as exc:
             raise CannotAnswer(str(exc)) from exc
         found = table[table["anomaly"]]
-        listed = "; ".join(f"{r.period}: {number(r.value)} against a typical {number(r.expected)}"
+        listed = "; ".join(f"{r.period}: {money(r.value, unit)} against a typical {money(r.expected, unit)}"
                            for r in found.itertuples())
         text = (f"{len(found)} unusual {plan.frequency.lower()} period(s) in {plan.measure}"
                 f"{_scope(plan)}." + (f" {listed}. {anomaly.CAVEAT}" if len(found) else ""))
@@ -371,9 +403,9 @@ def execute(plan: Plan, model: Model, database: Database) -> Answer:
         verified = _close(check["value"], ours) and _close(check["value"].sum(), table["value"].sum())
         if summary and summary["change_pct"] is not None:
             text = (f"{words[plan.agg].title()} {plan.measure}{_scope(plan)} was "
-                    f"{number(summary['latest_value'])} in {summary['latest_period']}, "
+                    f"{money(summary['latest_value'], unit)} in {summary['latest_period']}, "
                     f"{number(round(summary['change_pct'], 1))}% against {summary['previous_period']} "
-                    f"({number(summary['previous_value'])}).")
+                    f"({money(summary['previous_value'], unit)}).")
         else:
             text = f"{plan.frequency} {plan.measure}{_scope(plan)} is shown below; there are not two comparable complete periods."
         if table["partial"].any():
@@ -399,7 +431,7 @@ def execute(plan: Plan, model: Model, database: Database) -> Answer:
         table = database.query(sql, values)
         value = float(table["value"].iloc[0])
         expected = subset[plan.measure].agg(pandas_agg[plan.agg])
-        text = f"The {words[plan.agg]} {plan.measure}{_scope(plan)} is {number(value)}. {note}".strip()
+        text = f"The {words[plan.agg]} {plan.measure}{_scope(plan)} is {money(value, unit)}. {note}".strip()
         return Answer(text, table, plan, sql, f"{plan.agg}({plan.measure}) over {len(subset):,} rows",
                       _close(value, expected))
 
@@ -415,7 +447,13 @@ def execute(plan: Plan, model: Model, database: Database) -> Answer:
     tied = int((np.isclose(table["value"], leader["value"])).sum())
     rank = "lowest" if plan.ascending else "highest"
     text = (f"{leader[plan.dimension]} has the {rank} {words[plan.agg]} {plan.measure}{_scope(plan)}: "
-            f"{number(leader['value'])}.")
+            f"{money(leader['value'], unit)}.")
+    wanted = min(plan.asked, len(table))
+    if wanted > 1:  # "top three": name all of them
+        named = [f"{row[plan.dimension]} ({money(row['value'], unit)})"
+                 for _, row in table.head(wanted).iterrows()]
+        text = (f"The {wanted} with the {rank} {words[plan.agg]} {plan.measure}{_scope(plan)} are "
+                f"{', '.join(named[:-1])} and {named[-1]}.")
     if tied > 1:
         text += f" {tied} values tie at this level."
     missing = int(subset[plan.dimension].isna().sum())
